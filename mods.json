@@ -253,6 +253,198 @@
       "dependencies": [],
       "status": "approved",
       "updatedAt": "2026-11-22T02:30:56.293712+00:00"
+    },
+    {
+      "guid": "silence-local-computer-interface-c863861615",
+      "id": "silence-local-computer-interface-c863861615",
+      "name": "Computer Interface",
+      "author": "DecalFree",
+      "version": "Local",
+      "category": "Utilities",
+      "description": "Replaces the in game computer with a custom one for other mods to use.",
+      "monkeForgeUrl": null,
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 0,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "local",
+      "updatedAt": null,
+      "isLocalMod": true,
+      "installFolderName": "Computer Interface",
+      "localDllNames": [
+        "ComputerInterface.BepInEx.dll",
+        "ComputerInterface.Commands.BepInEx.dll"
+      ]
+    },
+    {
+      "guid": "silence-local-gorilla-desktop-5a9bf12ee4",
+      "id": "silence-local-gorilla-desktop-5a9bf12ee4",
+      "name": "Gorilla Desktop",
+      "author": "DevUD",
+      "version": "Local",
+      "category": "Utilities",
+      "description": "A BepInEx mod that puts a TV inside Gorilla Tag. Open a home screen in VR, tap YouTube, Netflix, Discord and more with your finger, or show your whole PC desktop.",
+      "monkeForgeUrl": null,
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 0,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "local",
+      "updatedAt": null,
+      "isLocalMod": true,
+      "installFolderName": "Gorilla Desktop",
+      "localDllNames": [
+        "GorillaDesktop.dll"
+      ]
+    },
+    {
+      "guid": "silence-local-gorilla-notifications-cedc06ec1b",
+      "id": "silence-local-gorilla-notifications-cedc06ec1b",
+      "name": "Gorilla Notifications",
+      "author": "ZlothY",
+      "version": "Local",
+      "category": "Utilities",
+      "description": "A simple Gorilla Tag mod library meant to centralise notification handling that displays notifications both in world space (VR HUD) and on the PC screen with automatic text wrapping and timed removal.",
+      "monkeForgeUrl": null,
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 0,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "local",
+      "updatedAt": null,
+      "isLocalMod": true,
+      "installFolderName": "Gorilla Notifications",
+      "localDllNames": [
+        "GorillaNotifications.dll"
+      ]
+    },
+    {
+      "guid": "silence-local-gorilla-optimizer-55dd99e441",
+      "id": "silence-local-gorilla-optimizer-55dd99e441",
+      "name": "Gorilla Optimizer",
+      "author": "sevvy-wevvy",
+      "version": "Local",
+      "category": "Utilities",
+      "description": "Gorilla Optimizer is a simple yet useful optimization mod for Gorilla Tag with tons of configuration.\r\nI spent tons of time researching on unitys build in optimization options and optimizing the mod itself, so please enjoy.",
+      "monkeForgeUrl": null,
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 0,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "local",
+      "updatedAt": null,
+      "isLocalMod": true,
+      "installFolderName": "Gorilla Optimizer",
+      "localDllNames": [
+        "GorillaOptimizer.dll"
+      ]
+    },
+    {
+      "guid": "silence-local-gorilla-shirts-8cb147b235",
+      "id": "silence-local-gorilla-shirts-8cb147b235",
+      "name": "Gorilla Shirts",
+      "author": "bluejet2442",
+      "version": "Local",
+      "category": "Cosmetic",
+      "description": "recently the original gorillashirts has broken, so with a little help from ai and a lotta struggling we fixed the mod (btw thank you dev for making the original mod)",
+      "monkeForgeUrl": null,
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 0,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "local",
+      "updatedAt": null,
+      "isLocalMod": true,
+      "installFolderName": "Gorilla Shirts",
+      "localDllNames": [
+        "GorillaShirts.dll"
+      ]
+    },
+    {
+      "guid": "silence-local-monkeos-9904770ba1",
+      "id": "silence-local-monkeos-9904770ba1",
+      "name": "MonkeOS",
+      "author": "Brady",
+      "version": "Local",
+      "category": "Utilities",
+      "description": "A standalone Gorilla Tag PCVR computer upgrade built on GorillaLibrary — featuring switchable Classic CI & MonkeOS themes, custom wallpapers, modded lobbies, in-game MonkeForge mod downloads, custom cosmetics & shirts, and floating nametags.",
+      "monkeForgeUrl": null,
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 0,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "local",
+      "updatedAt": null,
+      "isLocalMod": true,
+      "installFolderName": "MonkeOS",
+      "localDllNames": [
+        "CustomCosmetics.dll",
+        "GorillaLibrary.dll",
+        "MonkeOS.dll"
+      ]
+    },
+    {
+      "guid": "silence-local-music-pad-1667536d02",
+      "id": "silence-local-music-pad-1667536d02",
+      "name": "Music Pad",
+      "author": "locla_f",
+      "version": "Local",
+      "category": "Utilities",
+      "description": "A mod for Gorilla Tag that brings a music player pad to the game. Import your songs and listen to them while you play!",
+      "monkeForgeUrl": null,
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 0,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "local",
+      "updatedAt": null,
+      "isLocalMod": true,
+      "installFolderName": "Music Pad",
+      "localDllNames": [
+        "GorillaMusicPad.dll"
+      ]
     }
   ],
   "includedEntries": 11
