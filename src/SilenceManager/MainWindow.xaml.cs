@@ -101,6 +101,7 @@ public partial class MainWindow : Window
         SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
         HeaderActionButtons.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+        ConfigNavButton.Visibility = page == "Mods" ? Visibility.Visible : Visibility.Collapsed;
 
         foreach (Button nav in FindVisualChildren<Button>(this).Where(x => x.Tag is string tag && new[] { "Mods", "Installed", "Configs", "Settings" }.Contains(tag)))
         {

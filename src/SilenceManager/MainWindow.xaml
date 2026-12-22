@@ -4,7 +4,7 @@
         Title="Silence Manager" Height="1080" Width="1920" MinHeight="720" MinWidth="1180"
         WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBackground}"
         Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI" Loaded="Window_Loaded">
-    <Grid Margin="34,30,34,30">
+    <Grid Margin="34,35,34,30">
         <Grid.RowDefinitions>
             <RowDefinition Height="72" />
             <RowDefinition Height="30" />
@@ -13,7 +13,7 @@
 
         <Grid Grid.Row="0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="380" Height="72" CornerRadius="38" Background="{StaticResource AccentBrush}">
+                <Border Width="440" Height="72" CornerRadius="38" Background="{StaticResource AccentBrush}">
                     <TextBlock Text="Silence Manager" FontSize="40" FontWeight="Normal"
                                Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
@@ -32,12 +32,12 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Background="{StaticResource PanelBackground}" CornerRadius="42"
-                    Padding="5" VerticalAlignment="Top">
+                    Padding="5,5,5,48" VerticalAlignment="Top">
                 <StackPanel>
                     <Button Tag="Mods" Content="Mods" Click="Navigation_Click" Style="{StaticResource SidebarNavButton}"
                             Background="#004AAD" />
                     <Button Tag="Installed" Content="Installed" Click="Navigation_Click" Style="{StaticResource SidebarNavButton}" />
-                    <Button Tag="Configs" Content="Config" Click="Navigation_Click" Style="{StaticResource SidebarNavButton}" />
+                    <Button x:Name="ConfigNavButton" Tag="Configs" Content="Config" Click="Navigation_Click" Style="{StaticResource SidebarNavButton}" />
                     <Button Tag="Settings" Content="Settings" Click="Navigation_Click" Style="{StaticResource SidebarNavButton}" />
                 </StackPanel>
             </Border>
