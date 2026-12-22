@@ -27,7 +27,24 @@ public sealed class ModEntry
     public bool CanInstall => Loaders.Contains("bepinex5", StringComparer.OrdinalIgnoreCase) && !Gated && !UsesInjector;
 
     [JsonIgnore]
-    public string PriceLabel => PriceCents <= 0 ? "Free" : $"${PriceCents / 100m:0.00}";
+    public string PriceLabel => PriceCents <= 0 ? "" : $"${PriceCents / 100m:0.00}";
+
+    [JsonIgnore]
+    public bool IsInstalled { get; set; }
+
+    [JsonIgnore]
+    public string Initials
+    {
+        get
+        {
+            string[] words = Name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (words.Length == 0)
+                return "?";
+            if (words.Length == 1)
+                return words[0].Length > 1 ? words[0][..2].ToUpperInvariant() : words[0].ToUpperInvariant();
+            return string.Concat(words.Take(2).Select(word => char.ToUpperInvariant(word[0])));
+        }
+    }
 
     [JsonIgnore]
     public string LoaderLabel => string.Join(" · ", Loaders.Select(x => x.ToUpperInvariant()));
