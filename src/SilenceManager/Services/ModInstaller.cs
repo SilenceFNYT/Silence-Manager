@@ -25,11 +25,15 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
         try
         {
             EnsureReady(gamePath);
-            progress($"Checking {mod.Name} on MonkeForge…");
-            DownloadedMod package = await forge.DownloadLatestAsync(mod, cancellationToken);
+            DownloadedMod? package = null;
+            if (!mod.IsLocalMod)
+            {
+                progress($"Checking {mod.Name} on MonkeForge…");
+                package = await forge.DownloadLatestAsync(mod, cancellationToken);
+            }
             string plugins = Path.Combine(gamePath, "BepInEx", "plugins");
             Directory.CreateDirectory(plugins);
-            string folderName = SafeSegment(mod.Guid);
+            string folderName = SafeSegment(mod.IsLocalMod ? mod.InstallFolderName : mod.Guid);
             string target = Path.Combine(plugins, folderName);
             List<InstalledMod> previousRecords = store.LoadInstalled();
             bool folderIsManaged = previousRecords.Any(x => string.Equals(x.Guid, mod.Guid, StringComparison.OrdinalIgnoreCase));
@@ -38,10 +42,13 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
             stage = Path.Combine(plugins, ".silence-stage-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(stage);
 
-            progress($"Preparing {mod.Name} {package.Version}…");
-            List<string> relativeFiles = package.Kind.Equals("zip", StringComparison.OrdinalIgnoreCase) || package.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                ? ExtractPluginArchive(package.Bytes, stage)
-                : await WriteSingleDllAsync(package, stage, cancellationToken);
+            string installedVersion = mod.IsLocalMod ? mod.Version : package!.Version;
+            progress($"Preparing {mod.Name} {installedVersion}…");
+            List<string> relativeFiles = mod.IsLocalMod
+                ? ExtractLocalModDlls(mod, stage)
+                : package!.Kind.Equals("zip", StringComparison.OrdinalIgnoreCase) || package.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                    ? ExtractPluginArchive(package.Bytes, stage)
+                    : await WriteSingleDllAsync(package, stage, cancellationToken);
 
             if (!relativeFiles.Any(x => x.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidDataException("The package did not contain a plugin DLL. It was not installed.");
@@ -75,7 +82,7 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
                 {
                     Guid = mod.Guid,
                     Name = mod.Name,
-                    Version = package.Version,
+                    Version = installedVersion,
                     FolderName = folderName,
                     Enabled = wasEnabled,
                     InstalledAt = DateTimeOffset.UtcNow,
@@ -91,7 +98,7 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
                     catch (IOException) { progress($"Installed {mod.Name}; an old backup folder could not be cleaned up."); }
                     catch (UnauthorizedAccessException) { progress($"Installed {mod.Name}; an old backup folder could not be cleaned up."); }
                 }
-                progress($"Installed {mod.Name} {package.Version}.");
+                progress($"Installed {mod.Name} {installedVersion}.");
                 return record;
             }
             catch
@@ -190,7 +197,7 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
 
     private static string SafeSegment(string value)
     {
-        string cleaned = new(value.Where(ch => char.IsAsciiLetterOrDigit(ch) || ch is '.' or '_' or '-').ToArray());
+        string cleaned = new(value.Where(ch => char.IsAsciiLetterOrDigit(ch) || ch is '.' or '_' or '-' or ' ').ToArray());
         if (string.IsNullOrWhiteSpace(cleaned) || cleaned is "." or "..")
             throw new InvalidDataException("The mod supplied an invalid identifier.");
         return cleaned.Length > 90 ? cleaned[..90] : cleaned;
@@ -204,6 +211,52 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
         if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The stored plugin folder path is invalid.");
         return path;
+    }
+
+    private static List<string> ExtractLocalModDlls(ModEntry mod, string stage)
+    {
+        if (string.IsNullOrWhiteSpace(mod.LocalArchivePath) || !File.Exists(mod.LocalArchivePath))
+            throw new FileNotFoundException($"The local package for {mod.Name} is missing. Import SilenceMods.zip again.");
+
+        if (string.IsNullOrWhiteSpace(mod.LocalArchiveFolder))
+            throw new InvalidDataException($"The local package folder for {mod.Name} is not set.");
+
+        using ZipArchive archive = ZipFile.OpenRead(mod.LocalArchivePath);
+        string prefix = mod.LocalArchiveFolder.TrimEnd('/') + "/";
+        long expanded = 0;
+        var files = new List<string>();
+
+        foreach (ZipArchiveEntry entry in archive.Entries)
+        {
+            string normalized = entry.FullName.Replace('\\\\', '/');
+            if (!normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrEmpty(entry.Name) ||
+                !Path.GetExtension(normalized).Equals(".dll", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            string relative = normalized[prefix.Length..];
+            if (relative.StartsWith('/') || relative.Contains(':') || relative.Split('/').Any(part => part is "" or "." or ".."))
+                throw new InvalidDataException($"The {mod.Name} package contains an unsafe DLL path.");
+
+            if (entry.Length < 0 || entry.Length > MaxExpandedBytes || expanded + entry.Length > MaxExpandedBytes)
+                throw new InvalidDataException($"The {mod.Name} package exceeds the 200 MB extraction limit.");
+            expanded += entry.Length;
+
+            string destination = Path.GetFullPath(Path.Combine(stage, relative.Replace('/', Path.DirectorySeparatorChar)));
+            string stagePrefix = Path.GetFullPath(stage).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!destination.StartsWith(stagePrefix, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"The {mod.Name} package attempted to write outside its mod folder.");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            using Stream source = entry.Open();
+            using FileStream target = new(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            source.CopyTo(target);
+            files.Add(Path.GetRelativePath(stage, destination));
+        }
+
+        if (files.Count == 0)
+            throw new InvalidDataException($"No DLL files were found for {mod.Name}. Reimport SilenceMods.zip.");
+        return files.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private static async Task<List<string>> WriteSingleDllAsync(DownloadedMod package, string stage, CancellationToken cancellationToken)
