@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -33,9 +33,44 @@ jobs:
           -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
           -o .\artifacts\SilenceManager
+      - name: Package Windows executable
+        shell: pwsh
+        run: |
+          Compress-Archive -LiteralPath '.\artifacts\SilenceManager\SilenceManager.exe' -DestinationPath '.\artifacts\SilenceManager-win-x64.zip' -Force
       - name: Upload executable artifact
         uses: actions/upload-artifact@v4
         with:
           name: SilenceManager-win-x64
-          path: .\artifacts\SilenceManager\SilenceManager.exe
+          path: |
+            .\artifacts\SilenceManager\SilenceManager.exe
+            .\artifacts\SilenceManager-win-x64.zip
           if-no-files-found: error
+      - name: Publish latest build to GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "latest"
+          $releaseExists = $false
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            $releaseExists = $true
+          }
+
+          $notes = @"
+          Latest Windows x64 build of Silence Manager.
+
+          Built from commit $env:GITHUB_SHA.
+          Download the standalone EXE or the ZIP package.
+          "@
+
+          if ($releaseExists) {
+            gh release upload $tag ".\artifacts\SilenceManager\SilenceManager.exe" ".\artifacts\SilenceManager-win-x64.zip" --clobber --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw "Could not upload the release assets." }
+            gh release edit $tag --title "Latest Windows Build" --notes $notes --prerelease --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw "Could not update the release details." }
+          }
+          else {
+            gh release create $tag ".\artifacts\SilenceManager\SilenceManager.exe" ".\artifacts\SilenceManager-win-x64.zip" --title "Latest Windows Build" --notes $notes --prerelease --target $env:GITHUB_SHA --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw "Could not create the GitHub Release." }
+          }
