@@ -6,6 +6,7 @@ public sealed class InstalledMod
     public string Name { get; set; } = "";
     public string Version { get; set; } = "";
     public string FolderName { get; set; } = "";
+    public bool FilesInPluginsRoot { get; set; } = false;
     public bool Enabled { get; set; } = true;
     public DateTimeOffset InstalledAt { get; set; } = DateTimeOffset.UtcNow;
     public List<string> Files { get; set; } = [];
