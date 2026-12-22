@@ -18,6 +18,14 @@ Silence Manager is a Windows desktop mod manager for the **PCVR version of Goril
 
 `mods.json` contains the bundled first-page MonkeForge catalog snapshot (`page=1`, `limit=12`, retrieved 2026-12-22). The Mods view includes **Previous / Next** navigation for pages 1–3. Pages 2 and 3 are loaded from the same MonkeForge API on demand; each retrieved page is cached under `%LOCALAPPDATA%\\SilenceManager\\catalog\\page-N.json` so it remains available when MonkeForge is temporarily offline. The page count follows the API's `total` and `limit` fields, with the three requested pages available in the interface.
 
+### Import a local mod collection
+
+Use **＋ Import local ZIP** in the Mods view to import the supplied folder-based mod bundle. The ZIP must contain a `SilenceMods` root folder, with one folder per mod, plus optional `Author.txt` and `Description.txt` files and one or more `.dll` files inside each mod folder. The app reads the author and description text directly from those files.
+
+Each subfolder becomes one catalog card named after the folder. All DLLs within that mod folder are installed together into one directory under `BepInEx/plugins`. For example, Computer Interface installs both `ComputerInterface.BepInEx.dll` and `ComputerInterface.Commands.BepInEx.dll` into `BepInEx/plugins/Computer Interface`. The imported archive is copied to `%LOCALAPPDATA%\\SilenceManager\\LocalMods\\SilenceMods.zip` and loaded again the next time the app starts.
+
+The local ZIP importer currently assigns the Cosmetic category to Gorilla Shirts and Utilities to the other supplied local mods. It does not need a MonkeForge project URL for locally bundled entries.
+
 The included catalog entries are:
 
 | Mod | Author | Version | Category |
@@ -39,7 +47,7 @@ The browse response does not include direct release-file URLs. For installation,
 ## Install behavior and safety checks
 
 - **BepInEx 5:** discovers the latest non-prerelease `v5.*` release from the official BepInEx GitHub Releases API, selects its `win_x64` ZIP, and extracts it into the selected game folder.
-- **Mod packages:** supports MonkeForge `dll` and `zip` releases for BepInEx 5. A ZIP is unpacked into a mod-specific folder under `BepInEx/plugins`.
+- **Mod packages:** supports MonkeForge `dll` and `zip` releases for BepInEx 5, plus imported local mod collections. A local mod folder can contain multiple DLLs; all are unpacked together into that mod folder under `BepInEx/plugins`.
 - **Archive safety:** rejects path traversal, unexpected archive sizes, excessive entry counts, and unsupported file types. Download and extraction sizes are capped.
 - **Update safety:** refuses to overwrite a plugin folder that is not already tracked by Silence Manager. Existing managed folders are backed up during replacement and restored if the install fails.
 - **Game-running checks:** install, update, disable, and uninstall actions stop when the Gorilla Tag process is running.
