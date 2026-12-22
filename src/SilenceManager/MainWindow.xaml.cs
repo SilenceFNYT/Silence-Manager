@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     private readonly AppDataStore _store = new();
     private readonly MonkeForgeClient _forge;
     private readonly ModInstaller _installer;
+    private readonly LocalModCatalogService _localModCatalog;
     private readonly BepInExInstaller _bepInEx = new();
     private readonly ObservableCollection<ModEntry> _allMods = [];
     private readonly ObservableCollection<ModEntry> _visibleMods = [];
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<int, List<ModEntry>> _catalogPageCache = [];
     private readonly HashSet<string> _installedDiskNames = new(StringComparer.OrdinalIgnoreCase);
     private List<ModEntry> _bundledCatalog = [];
+    private List<ModEntry> _localMods = [];
     private AppSettings _settings;
     private ModEntry? _selectedMod;
     private InstalledMod? _selectedInstalled;
@@ -37,6 +39,7 @@ public partial class MainWindow : Window
         _settings = _store.LoadSettings();
         _forge = new MonkeForgeClient();
         _installer = new ModInstaller(_forge, _store, SetProgress);
+        _localModCatalog = new LocalModCatalogService(_store.Root);
         ModListBox.ItemsSource = _visibleMods;
         InstalledListBox.ItemsSource = _installedMods;
         ConfigsListBox.ItemsSource = _configFiles;
@@ -62,11 +65,12 @@ public partial class MainWindow : Window
             List<ModEntry> mods = await _forge.LoadBundledCatalogAsync();
             _bundledCatalog = mods;
             _catalogPageCache[1] = mods;
-            foreach (ModEntry mod in mods.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            _localMods = _localModCatalog.LoadImportedMods();
+            foreach (ModEntry mod in mods.Concat(_localMods).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
                 _allMods.Add(mod);
             ApplyFilters();
             UpdateCatalogPager();
-            CatalogCountText.Text = $"{_catalogTotalAvailable} catalog entries";
+            CatalogCountText.Text = $"{_catalogTotalAvailable + _localMods.Count} catalog entries";
             await RefreshInstalledAsync();
             RefreshConfigs();
             UpdateGameStatus();
@@ -188,6 +192,9 @@ public partial class MainWindow : Window
                     _bundledCatalog = mods;
             }
 
+            if (page == 1 && _localMods.Count > 0)
+                mods = mods.Concat(_localMods).ToList();
+
             _catalogPage = page;
             ModListBox.SelectedIndex = -1;
             _selectedMod = null;
@@ -197,7 +204,7 @@ public partial class MainWindow : Window
 
             ApplyFilters();
             ClearSelectedMod();
-            CatalogCountText.Text = $"{_catalogTotalAvailable} catalog entries";
+            CatalogCountText.Text = $"{_catalogTotalAvailable + _localMods.Count} catalog entries";
             UpdateCatalogPager();
             SetProgress($"Loaded {mods.Count} mods from catalog page {page}.");
         }
@@ -240,11 +247,15 @@ public partial class MainWindow : Window
         SelectedModName.Text = _selectedMod.Name;
         SelectedModMeta.Text = $"by {_selectedMod.Author}  ·  v{_selectedMod.Version}  ·  {_selectedMod.Category}";
         SelectedDescription.Text = _selectedMod.Description;
-        SelectedDependencies.Text = _selectedMod.Dependencies.Count == 0
-            ? "BepInEx 5 · No additional dependencies are listed in the supplied catalog."
-            : "BepInEx 5 · " + string.Join(" · ", _selectedMod.Dependencies);
+        SelectedDependencies.Text = _selectedMod.IsLocalMod
+            ? $"Local package · {_selectedMod.LocalDllNames.Count} DLL(s) install together in BepInEx/plugins/{_selectedMod.InstallFolderName}."
+            : _selectedMod.Dependencies.Count == 0
+                ? "BepInEx 5 · No additional dependencies are listed in the supplied catalog."
+                : "BepInEx 5 · " + string.Join(" · ", _selectedMod.Dependencies);
         SelectedBadges.Children.Clear();
-        AddBadge(_selectedMod.LoaderLabel);
+        AddBadge(_selectedMod.IsLocalMod ? "Local bundle" : _selectedMod.LoaderLabel);
+        if (_selectedMod.IsLocalMod)
+            AddBadge($"{_selectedMod.LocalDllNames.Count} DLLs");
         if (!string.IsNullOrWhiteSpace(_selectedMod.PriceLabel))
             AddBadge(_selectedMod.PriceLabel);
         if (IsInstalled(_selectedMod))
@@ -260,6 +271,8 @@ public partial class MainWindow : Window
             InstallStatusText.Text = "Installed and managed by Silence Manager. You can update it here.";
         else if (detectedInstalled)
             InstallStatusText.Text = "Detected in BepInEx/plugins. This copy is not managed by Silence Manager, so automatic updates are disabled to protect its files.";
+        else if (_selectedMod.IsLocalMod)
+            InstallStatusText.Text = $"{_selectedMod.LocalDllNames.Count} DLL(s) will be installed together inside BepInEx/plugins/{_selectedMod.InstallFolderName}.";
         else if (!_selectedMod.CanInstall)
             InstallStatusText.Text = _selectedMod.UsesInjector
                 ? "This entry uses an injector flow that this version of Silence Manager does not install."
@@ -304,8 +317,49 @@ public partial class MainWindow : Window
 
     private async void RefreshCatalog_Click(object sender, RoutedEventArgs e)
     {
-        await RefreshInstalledAsync();
-        await LoadCatalogPageAsync(_catalogPage, refresh: true);
+        try
+        {
+            _localMods = _localModCatalog.LoadImportedMods();
+            await RefreshInstalledAsync();
+            await LoadCatalogPageAsync(_catalogPage, refresh: true);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Could not refresh local mod pack", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void ImportLocalMods_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Select your SilenceMods ZIP",
+            Filter = "ZIP archives|*.zip",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            _localMods = _localModCatalog.ImportArchive(dialog.FileName);
+            await LoadCatalogPageAsync(1);
+            int dllCount = _localMods.Sum(mod => mod.LocalDllNames.Count);
+            string summary = string.Join(Environment.NewLine, _localMods.Select(mod => $"• {mod.Name} — {mod.Author} — {mod.LocalDllNames.Count} DLL(s)"));
+            MessageBox.Show(
+                this,
+                $"Imported {_localMods.Count} mods containing {dllCount} DLL files. Each mod's DLLs will be installed together into its own BepInEx/plugins folder.\n\n{summary}\n\nThe ZIP was copied into Silence Manager's local app data, so it will stay available next time.",
+                "Local mods imported",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            SetProgress($"Imported {_localMods.Count} local mods ({dllCount} DLL files).");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Could not import local mods", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async void InstallSelected_Click(object sender, RoutedEventArgs e)
@@ -706,6 +760,7 @@ public partial class MainWindow : Window
             FooterInstallButton.IsEnabled = false;
         }
         RefreshCatalogButton.IsEnabled = !busy;
+        ImportModsButton.IsEnabled = !busy;
         InstallBepInExButton.IsEnabled = !busy;
     }
 }
