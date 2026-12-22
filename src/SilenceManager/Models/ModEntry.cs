@@ -23,8 +23,16 @@ public sealed class ModEntry
     [JsonPropertyName("status")] public string Status { get; set; } = "unknown";
     [JsonPropertyName("updatedAt")] public string? UpdatedAt { get; set; }
 
+    [JsonIgnore] public bool IsLocalMod { get; set; }
+    [JsonIgnore] public string? LocalArchivePath { get; set; }
+    [JsonIgnore] public string? LocalArchiveFolder { get; set; }
+    [JsonIgnore] public string InstallFolderName { get; set; } = "";
+    [JsonIgnore] public List<string> LocalDllNames { get; set; } = [];
+
     [JsonIgnore]
-    public bool CanInstall => Loaders.Contains("bepinex5", StringComparer.OrdinalIgnoreCase) && !Gated && !UsesInjector;
+    public bool CanInstall => IsLocalMod
+        ? LocalDllNames.Count > 0
+        : Loaders.Contains("bepinex5", StringComparer.OrdinalIgnoreCase) && !Gated && !UsesInjector;
 
     [JsonIgnore]
     public string PriceLabel => PriceCents <= 0 ? "" : $"${PriceCents / 100m:0.00}";
