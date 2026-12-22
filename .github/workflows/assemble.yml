@@ -24,14 +24,14 @@ jobs:
       - name: Reconstruct and expand source archive
         shell: pwsh
         run: |
-          $parts = @(Get-ChildItem '.\payload\*.b64' | Sort-Object Name)
+          $parts = @(Get-ChildItem '.\payload\part??.b64' | Sort-Object Name)
           if ($parts.Count -ne 8) { throw "Expected 8 archive parts, found $($parts.Count)." }
           $encoded = ($parts | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join ''
           $archive = Join-Path $env:RUNNER_TEMP 'SilenceManager-source.zip'
           [IO.File]::WriteAllBytes($archive, [Convert]::FromBase64String($encoded))
           $expanded = Join-Path $env:RUNNER_TEMP 'SilenceManager-source'
           Expand-Archive -Path $archive -DestinationPath $expanded -Force
-          Copy-Item -Path (Join-Path $expanded '*') -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+          Get-ChildItem $expanded -Force | Where-Object { $_.Name -ne '.github' } | Copy-Item -Destination $env:GITHUB_WORKSPACE -Recurse -Force
           Remove-Item '.\payload' -Recurse -Force
       - name: Commit complete source tree
         shell: pwsh
