@@ -19,10 +19,16 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<ModEntry> _visibleMods = [];
     private readonly ObservableCollection<InstalledMod> _installedMods = [];
     private readonly ObservableCollection<string> _configFiles = [];
+    private readonly Dictionary<int, List<ModEntry>> _catalogPageCache = [];
+    private List<ModEntry> _bundledCatalog = [];
     private AppSettings _settings;
     private ModEntry? _selectedMod;
     private InstalledMod? _selectedInstalled;
+    private int _catalogPage = 1;
+    private int _catalogPageCount = 3;
+    private int _catalogTotalAvailable = 30;
     private bool _loading;
+    private bool _catalogPageLoading;
 
     public MainWindow()
     {
@@ -53,10 +59,13 @@ public partial class MainWindow : Window
         try
         {
             List<ModEntry> mods = await _forge.LoadBundledCatalogAsync();
+            _bundledCatalog = mods;
+            _catalogPageCache[1] = mods;
             foreach (ModEntry mod in mods.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
                 _allMods.Add(mod);
             ApplyFilters();
-            CatalogCountText.Text = $"{_allMods.Count} curated entries";
+            UpdateCatalogPager();
+            CatalogCountText.Text = $"{_catalogTotalAvailable} catalog entries";
             await RefreshInstalledAsync();
             RefreshConfigs();
             UpdateGameStatus();
@@ -134,6 +143,86 @@ public partial class MainWindow : Window
             ClearSelectedMod();
     }
 
+    private async void CatalogPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || !int.TryParse(button.Tag?.ToString(), out int direction))
+            return;
+
+        await LoadCatalogPageAsync(_catalogPage + direction);
+    }
+
+    private async Task LoadCatalogPageAsync(int page, bool refresh = false)
+    {
+        if (_catalogPageLoading || page < 1 || page > _catalogPageCount)
+            return;
+
+        _catalogPageLoading = true;
+        UpdateCatalogPager();
+        RefreshCatalogButton.IsEnabled = false;
+
+        try
+        {
+            List<ModEntry> mods;
+            if (page == 1 && !refresh)
+            {
+                mods = _bundledCatalog;
+            }
+            else if (!refresh && _catalogPageCache.TryGetValue(page, out List<ModEntry>? cached))
+            {
+                mods = cached;
+            }
+            else
+            {
+                SetProgress($"Loading MonkeForge catalog page {page}…");
+                ModCatalogPage result = await _forge.LoadCatalogPageAsync(page);
+                mods = result.Mods;
+                _catalogPageCache[page] = mods;
+                _catalogTotalAvailable = result.TotalAvailable;
+                _catalogPageCount = Math.Max(3, result.TotalPages);
+
+                if (page == 1)
+                    _bundledCatalog = mods;
+            }
+
+            _catalogPage = page;
+            ModListBox.SelectedIndex = -1;
+            _selectedMod = null;
+            _allMods.Clear();
+            foreach (ModEntry mod in mods.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+                _allMods.Add(mod);
+
+            ApplyFilters();
+            ClearSelectedMod();
+            CatalogCountText.Text = $"{_catalogTotalAvailable} catalog entries";
+            UpdateCatalogPager();
+            SetProgress($"Loaded {mods.Count} mods from catalog page {page}.");
+        }
+        catch (Exception ex)
+        {
+            SetProgress($"Could not load catalog page {page}.");
+            MessageBox.Show(
+                this,
+                $"MonkeForge page {page} could not be loaded. Check your internet connection and try again. Previously cached pages remain available.\n\n{ex.Message}",
+                "Catalog page unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        finally
+        {
+            _catalogPageLoading = false;
+            RefreshCatalogButton.IsEnabled = true;
+            UpdateCatalogPager();
+        }
+    }
+
+    private void UpdateCatalogPager()
+    {
+        CatalogPageText.Text = $"Page {_catalogPage} of {_catalogPageCount}";
+        PreviousCatalogPageButton.IsEnabled = !_catalogPageLoading && _catalogPage > 1;
+        NextCatalogPageButton.IsEnabled = !_catalogPageLoading && _catalogPage < _catalogPageCount;
+        RefreshCatalogButton.IsEnabled = !_catalogPageLoading;
+    }
+
     private void ModListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         _selectedMod = ModListBox.SelectedItem as ModEntry;
@@ -203,22 +292,7 @@ public partial class MainWindow : Window
 
     private async void RefreshCatalog_Click(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            SetProgress("Refreshing catalog from MonkeForge…");
-            List<ModEntry> refreshed = await _forge.RefreshCatalogAsync(_allMods.ToList());
-            _allMods.Clear();
-            foreach (ModEntry mod in refreshed)
-                _allMods.Add(mod);
-            ApplyFilters();
-            CatalogCountText.Text = $"{_allMods.Count} curated entries";
-            SetProgress("Catalog refreshed. Release data is checked when a mod is installed.");
-        }
-        catch (Exception ex)
-        {
-            SetProgress("Using the bundled catalog; online refresh failed.");
-            MessageBox.Show(this, $"The bundled catalog is still available.\n\n{ex.Message}", "MonkeForge unavailable", MessageBoxButton.OK, MessageBoxImage.Information);
-        }
+        await LoadCatalogPageAsync(_catalogPage, refresh: true);
     }
 
     private async void InstallSelected_Click(object sender, RoutedEventArgs e)
