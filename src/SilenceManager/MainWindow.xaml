@@ -76,12 +76,13 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Grid Grid.Row="0" Margin="0,0,0,14">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="Mod library" FontSize="22" FontWeight="Bold" />
-                                    <TextBlock Text="Browse community mods for Gorilla Tag PCVR." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,0" />
+                                    <TextBlock Text="Browse MonkeForge and your imported local mod collection." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,0" />
                                 </StackPanel>
-                                <Button Grid.Column="1" x:Name="RefreshCatalogButton" Content="↻ Refresh" Click="RefreshCatalog_Click" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" x:Name="ImportModsButton" Content="＋ Import local ZIP" Click="ImportLocalMods_Click" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" x:Name="RefreshCatalogButton" Content="↻ Refresh" Click="RefreshCatalog_Click" VerticalAlignment="Center" />
                             </Grid>
                             <Grid Grid.Row="1" Margin="0,0,0,12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="170" /></Grid.ColumnDefinitions>
