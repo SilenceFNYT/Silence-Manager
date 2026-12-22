@@ -31,6 +31,107 @@ public sealed class MonkeForgeClient : IDisposable
         return catalog?.Mods ?? [];
     }
 
+    public async Task<ModCatalogPage> LoadCatalogPageAsync(int page, CancellationToken cancellationToken = default)
+    {
+        if (page is < 1 or > 50)
+            throw new ArgumentOutOfRangeException(nameof(page), "Catalog page must be between 1 and 50.");
+
+        string cacheDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SilenceManager",
+            "catalog");
+        string cachePath = Path.Combine(cacheDirectory, $"page-{page}.json");
+        string json;
+
+        try
+        {
+            var requestUri = new Uri(new Uri(BaseAddress), $"mods?sort=newest&page={page}&limit=12");
+            using HttpResponseMessage response = await _http.GetAsync(requestUri, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            json = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            Directory.CreateDirectory(cacheDirectory);
+            await File.WriteAllTextAsync(cachePath, json, cancellationToken);
+        }
+        catch (Exception ex) when (
+            !cancellationToken.IsCancellationRequested &&
+            File.Exists(cachePath) &&
+            ex is HttpRequestException or TaskCanceledException)
+        {
+            json = await File.ReadAllTextAsync(cachePath, cancellationToken);
+        }
+
+        using JsonDocument document = JsonDocument.Parse(json);
+        JsonElement root = document.RootElement;
+        if (!root.TryGetProperty("items", out JsonElement items) || items.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("MonkeForge returned a catalog response without an items array.");
+
+        var mods = new List<ModEntry>(items.GetArrayLength());
+        foreach (JsonElement item in items.EnumerateArray())
+        {
+            string guid = ReadString(item, "guid") ?? "";
+            if (string.IsNullOrWhiteSpace(guid))
+                continue;
+
+            string? itemId = ReadString(item, "id");
+            string? itemUrl = ReadString(item, "url");
+            string? sourceUrl = ReadString(item, "source_url");
+            string authorName = item.TryGetProperty("author", out JsonElement author)
+                ? ReadString(author, "name") ?? "Unknown"
+                : "Unknown";
+
+            var loaders = new List<string>();
+            if (item.TryGetProperty("loaders", out JsonElement loaderArray) && loaderArray.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement loader in loaderArray.EnumerateArray())
+                {
+                    if (loader.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(loader.GetString()))
+                        loaders.Add(loader.GetString()!);
+                }
+            }
+
+            var dependencies = new List<string>();
+            if (item.TryGetProperty("dependencies", out JsonElement dependencyArray) && dependencyArray.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement dependency in dependencyArray.EnumerateArray())
+                {
+                    string? dependencyName = dependency.ValueKind == JsonValueKind.String
+                        ? dependency.GetString()
+                        : ReadString(dependency, "name");
+                    if (!string.IsNullOrWhiteSpace(dependencyName))
+                        dependencies.Add(dependencyName);
+                }
+            }
+
+            mods.Add(new ModEntry
+            {
+                Guid = guid,
+                Id = itemId ?? guid,
+                Name = ReadString(item, "name") ?? guid,
+                Author = authorName,
+                Version = ReadString(item, "current_version") ?? "Unknown",
+                Category = ReadString(item, "category") ?? "Other",
+                Description = ReadString(item, "description") ?? "",
+                MonkeForgeUrl = itemUrl ?? $"https://monkeforge.org/view/{Uri.EscapeDataString(itemId ?? guid)}",
+                SourceUrl = sourceUrl,
+                Loaders = loaders,
+                Downloads = ReadInt(item, "downloads", 0),
+                PriceCents = ReadInt(item, "price_cents", 0),
+                Gated = ReadBool(item, "gated", false),
+                Owned = ReadBool(item, "owned", false),
+                UsesInjector = ReadBool(item, "uses_injector", false),
+                Dependencies = dependencies,
+                Status = ReadString(item, "status") ?? "unknown",
+                UpdatedAt = ReadString(item, "updated_at")
+            });
+        }
+
+        int totalAvailable = ReadInt(root, "total", mods.Count);
+        int responsePage = ReadInt(root, "page", page);
+        int limit = Math.Max(1, ReadInt(root, "limit", 12));
+        return new ModCatalogPage(mods, totalAvailable, responsePage, limit);
+    }
+
     public async Task<List<ModEntry>> RefreshCatalogAsync(List<ModEntry> current, CancellationToken cancellationToken = default)
     {
         using HttpResponseMessage response = await _http.GetAsync(new Uri(new Uri(BaseAddress), "mods?sort=newest&page=1&limit=12"), cancellationToken);
@@ -163,6 +264,11 @@ public sealed class MonkeForgeClient : IDisposable
     {
         [JsonPropertyName("mods")] public List<ModEntry> Mods { get; set; } = [];
     }
+}
+
+public sealed record ModCatalogPage(List<ModEntry> Mods, int TotalAvailable, int Page, int Limit)
+{
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalAvailable / (double)Math.Max(1, Limit)));
 }
 
 public sealed record DownloadedMod(byte[] Bytes, string FileName, string Version, string Kind);
