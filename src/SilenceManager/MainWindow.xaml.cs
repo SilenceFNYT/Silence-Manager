@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<int, List<ModEntry>> _catalogPageCache = [];
     private readonly HashSet<string> _installedDiskNames = new(StringComparer.OrdinalIgnoreCase);
     private List<ModEntry> _bundledCatalog = [];
+    private List<ModEntry> _bundledLocalMods = [];
     private List<ModEntry> _localMods = [];
     private AppSettings _settings;
     private ModEntry? _selectedMod;
@@ -62,11 +63,13 @@ public partial class MainWindow : Window
 
         try
         {
-            List<ModEntry> mods = await _forge.LoadBundledCatalogAsync();
-            _bundledCatalog = mods;
-            _catalogPageCache[1] = mods;
-            _localMods = _localModCatalog.LoadImportedMods();
-            foreach (ModEntry mod in mods.Concat(_localMods).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            List<ModEntry> bundled = await _forge.LoadBundledCatalogAsync();
+            _bundledLocalMods = bundled.Where(x => x.IsLocalMod).ToList();
+            _bundledCatalog = FilterRemoteDuplicates(bundled.Where(x => !x.IsLocalMod).ToList(), _bundledLocalMods);
+            _catalogPageCache[1] = _bundledCatalog;
+            List<ModEntry> imported = _localModCatalog.LoadImportedMods();
+            _localMods = imported.Count > 0 ? imported : _bundledLocalMods;
+            foreach (ModEntry mod in _bundledCatalog.Concat(_localMods).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
                 _allMods.Add(mod);
             ApplyFilters();
             UpdateCatalogPager();
@@ -189,11 +192,11 @@ public partial class MainWindow : Window
                 _catalogPageCount = Math.Max(3, result.TotalPages);
 
                 if (page == 1)
-                    _bundledCatalog = mods;
+                    _bundledCatalog = FilterRemoteDuplicates(mods, _localMods);
             }
 
             if (page == 1 && _localMods.Count > 0)
-                mods = mods.Concat(_localMods).ToList();
+                mods = FilterRemoteDuplicates(mods, _localMods).Concat(_localMods).ToList();
 
             _catalogPage = page;
             ModListBox.SelectedIndex = -1;
@@ -271,6 +274,8 @@ public partial class MainWindow : Window
             InstallStatusText.Text = "Installed and managed by Silence Manager. You can update it here.";
         else if (detectedInstalled)
             InstallStatusText.Text = "Detected in BepInEx/plugins. This copy is not managed by Silence Manager, so automatic updates are disabled to protect its files.";
+        else if (_selectedMod.IsLocalMod && !_selectedMod.HasLocalPackage)
+            InstallStatusText.Text = "This mod is included in the catalog. Click Import local ZIP and select SilenceMods.zip to enable its DLL installer.";
         else if (_selectedMod.IsLocalMod)
             InstallStatusText.Text = $"{_selectedMod.LocalDllNames.Count} DLL(s) will be installed together inside BepInEx/plugins/{_selectedMod.InstallFolderName}.";
         else if (!_selectedMod.CanInstall)
@@ -319,7 +324,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            _localMods = _localModCatalog.LoadImportedMods();
+            List<ModEntry> imported = _localModCatalog.LoadImportedMods();
+            _localMods = imported.Count > 0 ? imported : _bundledLocalMods;
             await RefreshInstalledAsync();
             await LoadCatalogPageAsync(_catalogPage, refresh: true);
         }
@@ -345,7 +351,7 @@ public partial class MainWindow : Window
         try
         {
             _localMods = _localModCatalog.ImportArchive(dialog.FileName);
-            await LoadCatalogPageAsync(1);
+            await LoadCatalogPageAsync(1, refresh: true);
             int dllCount = _localMods.Sum(mod => mod.LocalDllNames.Count);
             string summary = string.Join(Environment.NewLine, _localMods.Select(mod => $"• {mod.Name} — {mod.Author} — {mod.LocalDllNames.Count} DLL(s)"));
             MessageBox.Show(
@@ -711,6 +717,17 @@ public partial class MainWindow : Window
         return new[] { mod.Guid, mod.Id, mod.Name }
             .Select(NormalizeInstalledName)
             .Any(name => name.Length > 0 && _installedDiskNames.Contains(name));
+    }
+
+    private static List<ModEntry> FilterRemoteDuplicates(IEnumerable<ModEntry> remoteMods, IEnumerable<ModEntry> localMods)
+    {
+        HashSet<string> localNames = localMods
+            .Select(mod => NormalizeInstalledName(mod.Name))
+            .Where(name => name.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return remoteMods
+            .Where(mod => !localNames.Contains(NormalizeInstalledName(mod.Name)))
+            .ToList();
     }
 
     private void UpdateInstallActionState()
