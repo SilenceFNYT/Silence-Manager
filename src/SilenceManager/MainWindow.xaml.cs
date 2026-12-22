@@ -351,7 +351,7 @@ public partial class MainWindow : Window
         try
         {
             _localMods = _localModCatalog.ImportArchive(dialog.FileName);
-            await LoadCatalogPageAsync(1, refresh: true);
+            await LoadCatalogPageAsync(1);
             int dllCount = _localMods.Sum(mod => mod.LocalDllNames.Count);
             string summary = string.Join(Environment.NewLine, _localMods.Select(mod => $"• {mod.Name} — {mod.Author} — {mod.LocalDllNames.Count} DLL(s)"));
             MessageBox.Show(
@@ -372,6 +372,11 @@ public partial class MainWindow : Window
     {
         if (_selectedMod == null)
             return;
+        if (_selectedMod.IsLocalMod && !_selectedMod.HasLocalPackage)
+        {
+            ImportLocalMods_Click(sender, e);
+            return;
+        }
         if (!GameLocator.IsGameFolder(_settings.GamePath))
         {
             MessageBox.Show(this, "Choose your Gorilla Tag folder in Settings first.", "Game folder required", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -735,14 +740,15 @@ public partial class MainWindow : Window
         bool hasSelection = _selectedMod != null;
         bool managedInstalled = hasSelection && IsManagedInstalled(_selectedMod!);
         bool detectedInstalled = hasSelection && IsInstalled(_selectedMod!);
+        bool needsLocalImport = hasSelection && _selectedMod!.IsLocalMod && !_selectedMod.HasLocalPackage;
         bool canInstall = hasSelection
-            && _selectedMod!.CanInstall
-            && GameLocator.IsGameFolder(_settings.GamePath)
-            && (!detectedInstalled || managedInstalled);
+            && (needsLocalImport || (_selectedMod!.CanInstall
+                && GameLocator.IsGameFolder(_settings.GamePath)
+                && (!detectedInstalled || managedInstalled)));
 
-        InstallSelectedButton.Content = managedInstalled ? "Update selected" : detectedInstalled ? "Installed" : "Install selected";
+        InstallSelectedButton.Content = needsLocalImport ? "Import local ZIP" : managedInstalled ? "Update selected" : detectedInstalled ? "Installed" : "Install selected";
         InstallSelectedButton.IsEnabled = canInstall;
-        FooterInstallButton.Content = managedInstalled ? "Update Selected" : detectedInstalled ? "Installed" : "Install / Update Selected";
+        FooterInstallButton.Content = needsLocalImport ? "Import local ZIP" : managedInstalled ? "Update Selected" : detectedInstalled ? "Installed" : "Install / Update Selected";
         FooterInstallButton.IsEnabled = canInstall;
     }
 
