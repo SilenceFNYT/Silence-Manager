@@ -46,9 +46,9 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
             progress($"Preparing {mod.Name} {installedVersion}…");
             List<string> relativeFiles = mod.IsLocalMod
                 ? ExtractLocalModDlls(mod, stage)
-                : package!.Kind.Equals("zip", StringComparison.OrdinalIgnoreCase) || package.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                : package!.Kind.Equals("zip", StringComparison.OrdinalIgnoreCase) || package!.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
                     ? ExtractPluginArchive(package.Bytes, stage)
-                    : await WriteSingleDllAsync(package, stage, cancellationToken);
+                    : await WriteSingleDllAsync(package!, stage, cancellationToken);
 
             if (!relativeFiles.Any(x => x.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidDataException("The package did not contain a plugin DLL. It was not installed.");
@@ -228,7 +228,7 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
 
         foreach (ZipArchiveEntry entry in archive.Entries)
         {
-            string normalized = entry.FullName.Replace('\\\\', '/');
+            string normalized = entry.FullName.Replace('\\', '/');
             if (!normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
                 string.IsNullOrEmpty(entry.Name) ||
                 !Path.GetExtension(normalized).Equals(".dll", StringComparison.OrdinalIgnoreCase))
