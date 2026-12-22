@@ -16,7 +16,7 @@ Silence Manager is a Windows desktop mod manager for the **PCVR version of Goril
 
 ## Catalog
 
-`mods.json` is the bundled catalog snapshot generated from the uploaded MonkeForge API response (`page=1`, `limit=12`, retrieved 2026-12-22). The app keeps the catalog metadata locally and refreshes known entries from MonkeForge when online. One catalog entry is not included in the in-app listing.
+`mods.json` contains the bundled first-page MonkeForge catalog snapshot (`page=1`, `limit=12`, retrieved 2026-12-22). The Mods view includes **Previous / Next** navigation for pages 1–3. Pages 2 and 3 are loaded from the same MonkeForge API on demand; each retrieved page is cached under `%LOCALAPPDATA%\\SilenceManager\\catalog\\page-N.json` so it remains available when MonkeForge is temporarily offline. The page count follows the API's `total` and `limit` fields, with the three requested pages available in the interface.
 
 The included catalog entries are:
 
@@ -89,6 +89,7 @@ The self-contained executable is written to `artifacts/SilenceManager/SilenceMan
 - Application settings: `%LOCALAPPDATA%\SilenceManager\settings.json`
 - Installed-mod tracking: `%LOCALAPPDATA%\SilenceManager\installed.json`
 - Bundled catalog: `mods.json` beside the application.
+- Additional catalog pages: `%LOCALAPPDATA%\\SilenceManager\\catalog\\page-2.json` and `page-3.json`.
 - Mod files: `<Gorilla Tag>\BepInEx\plugins\<mod-guid>\`
 - Mod configs: `<Gorilla Tag>\BepInEx\config\`
 
@@ -106,5 +107,5 @@ The self-contained executable is written to `artifacts/SilenceManager/SilenceMan
 - Silence Manager targets BepInEx 5 for one-click mod installs. Although some catalog records advertise other loaders, they are not installed through this BepInEx 5 workflow.
 - It does not implement BepInEx 6, MelonLoader, MonkeForge OAuth/account sign-in, paid purchases, or injector deployment.
 - It does not install Utilla or Bepinject automatically. Those libraries are not declared as structured dependencies in the supplied first-page catalog response.
-- The supplied response contains the first 12 newest records as of 2026-12-22, not the entire MonkeForge catalog. The app can refresh metadata for entries in its bundled list, but it does not add arbitrary new catalog entries automatically.
+- The bundled snapshot contains page 1 records from 2026-12-22. Pages 2 and 3 are retrieved from the live MonkeForge API when opened, then cached locally; an initial online connection is required to populate those pages.
 - No build was run in the authoring environment because the .NET SDK is unavailable there. The included Windows GitHub Actions workflow builds and publishes the project on push; use that result to verify the Windows compile.
