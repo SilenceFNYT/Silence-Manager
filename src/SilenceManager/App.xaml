@@ -3,86 +3,126 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="WindowBackground" Color="#0D1119" />
-        <SolidColorBrush x:Key="PanelBackground" Color="#151B27" />
-        <SolidColorBrush x:Key="PanelHover" Color="#202A3B" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#72D3FF" />
-        <SolidColorBrush x:Key="TextBrush" Color="#F1F5FA" />
-        <SolidColorBrush x:Key="MutedBrush" Color="#9AA8BA" />
-        <SolidColorBrush x:Key="BorderBrush" Color="#293447" />
+        <SolidColorBrush x:Key="WindowBackground" Color="#00167A" />
+        <SolidColorBrush x:Key="PanelBackground" Color="#C8D1D9" />
+        <SolidColorBrush x:Key="PanelHover" Color="#B8C5D1" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#004AAD" />
+        <SolidColorBrush x:Key="TextBrush" Color="#000000" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#252525" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#C8D1D9" />
+
         <Style TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-            <Setter Property="Background" Value="#243247" />
-            <Setter Property="BorderBrush" Value="#35445B" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="14,9" />
-            <Setter Property="Margin" Value="3" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="#004AAD" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="18,10" />
+            <Setter Property="Margin" Value="4" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="22" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="34"
+                                Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#30425B" />
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.88" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Opacity" Value="0.78" />
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.72" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Chrome" Property="Opacity" Value="0.38" />
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.35" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="#167FB0" />
-            <Setter Property="BorderBrush" Value="#249FD4" />
+
+        <Style x:Key="SidebarNavButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="#000000" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="226" />
+            <Setter Property="Height" Value="64" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,2,0,2" />
+            <Setter Property="FontSize" Value="40" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+
+        <Style x:Key="HeaderActionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="Padding" Value="22,12" />
+            <Setter Property="Margin" Value="5,0,8,0" />
+        </Style>
+
+        <Style x:Key="PagerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="#000000" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="42" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Width" Value="58" />
+            <Setter Property="Height" Value="60" />
+        </Style>
+
         <Style TargetType="TextBox">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-            <Setter Property="Background" Value="#101722" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}" />
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="#00167A" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CaretBrush" Value="#FFFFFF" />
+            <Setter Property="Padding" Value="14,9" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="30" Padding="3">
+                            <ScrollViewer x:Name="PART_ContentHost" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
+
         <Style TargetType="ComboBox">
-            <Setter Property="Foreground" Value="#101722" />
-            <Setter Property="Background" Value="#E7EDF5" />
+            <Setter Property="Foreground" Value="#000000" />
+            <Setter Property="Background" Value="#C8D1D9" />
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="Margin" Value="4,0" />
         </Style>
+
         <Style TargetType="ListBox">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="Foreground" Value="#000000" />
+            <Setter Property="Padding" Value="0" />
         </Style>
+
         <Style TargetType="ListBoxItem">
             <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Margin" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
             <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="ItemBorder" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="10">
-                            <ContentPresenter />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="#1A2636" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="#1B2F43" />
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#328CB7" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
+                        <ContentPresenter />
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>

@@ -49,7 +49,7 @@ public partial class MainWindow : Window
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _loading = true;
-        GamePathTextBox.Text = _settings.GamePath ?? "";
+        GamePathTextBox.Text = _settings.GamePath ?? "(Example):\\Folder\\Folder\\Folder";
         if (!GameLocator.IsGameFolder(_settings.GamePath))
         {
             string? detected = GameLocator.Detect();
@@ -99,11 +99,14 @@ public partial class MainWindow : Window
         ConfigsPage.Visibility = page == "Configs" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
+        HeaderActionButtons.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+
         foreach (Button nav in FindVisualChildren<Button>(this).Where(x => x.Tag is string tag && new[] { "Mods", "Installed", "Configs", "Settings" }.Contains(tag)))
         {
             bool active = string.Equals(nav.Tag as string, page, StringComparison.Ordinal);
-            nav.Background = active ? new SolidColorBrush(Color.FromRgb(27, 47, 67)) : Brushes.Transparent;
-            nav.BorderBrush = active ? new SolidColorBrush(Color.FromRgb(50, 140, 183)) : Brushes.Transparent;
+            nav.Background = active ? new SolidColorBrush(Color.FromRgb(0, 74, 173)) : Brushes.Transparent;
+            nav.BorderBrush = Brushes.Transparent;
+            nav.Foreground = Brushes.Black;
         }
 
         if (page == "Installed")
@@ -231,10 +234,16 @@ public partial class MainWindow : Window
 
     private void UpdateCatalogPager()
     {
-        CatalogPageText.Text = $"Page {_catalogPage} of {_catalogPageCount}";
+        CatalogPageText.Text = $"Page {_catalogPage}";
         PreviousCatalogPageButton.IsEnabled = !_catalogPageLoading && _catalogPage > 1;
         NextCatalogPageButton.IsEnabled = !_catalogPageLoading && _catalogPage < _catalogPageCount;
         RefreshCatalogButton.IsEnabled = !_catalogPageLoading;
+    }
+
+    private void ModListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_selectedMod != null)
+            InstallSelected_Click(sender, e);
     }
 
     private void ModListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -492,18 +501,19 @@ public partial class MainWindow : Window
     {
         if (_selectedInstalled == null)
         {
-            InstalledSelectedName.Text = "Choose an installed mod";
-            InstalledSelectedMeta.Text = "Enable, disable, or remove a mod.";
-            InstalledFilesText.Text = "Managed files are stored in BepInEx/plugins.";
+            InstalledSelectedName.Text = "Mod Name";
+            InstalledSelectedMeta.Text = "";
+            InstalledFilesText.Text = "";
+            ToggleInstalledButton.Content = "Enabled Or Disabled";
             ToggleInstalledButton.IsEnabled = false;
             UninstallButton.IsEnabled = false;
             return;
         }
 
         InstalledSelectedName.Text = _selectedInstalled.Name;
-        InstalledSelectedMeta.Text = $"Version {_selectedInstalled.Version}  ·  {(_selectedInstalled.Enabled ? "Enabled" : "Disabled")}";
-        InstalledFilesText.Text = $"Folder: BepInEx/plugins/{_selectedInstalled.FolderName}\nFiles tracked: {_selectedInstalled.Files.Count}\nInstalled: {_selectedInstalled.InstalledAt.ToLocalTime():g}";
-        ToggleInstalledButton.Content = _selectedInstalled.Enabled ? "Disable selected" : "Enable selected";
+        InstalledSelectedMeta.Text = "";
+        InstalledFilesText.Text = "";
+        ToggleInstalledButton.Content = _selectedInstalled.Enabled ? "Enabled" : "Disabled";
         ToggleInstalledButton.IsEnabled = true;
         UninstallButton.IsEnabled = true;
     }
