@@ -1,0 +1,56 @@
+name: Expand source archive and verify Windows build
+
+on:
+  push:
+    paths:
+      - 'SilenceManager-source.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  expand-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Expand complete source tree
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'silence-manager-source'
+          if (-not (Test-Path '.\SilenceManager-source.zip')) { throw 'Source archive is missing.' }
+          Expand-Archive -Path '.\SilenceManager-source.zip' -DestinationPath $source -Force
+          Copy-Item -Path (Join-Path $source '*') -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+          Remove-Item '.\SilenceManager-source.zip' -Force
+      - name: Commit expanded source tree
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if (git diff --cached --quiet) { throw 'The expanded source tree contained no changes.' }
+          git commit -m 'Add complete Silence Manager source project'
+          git push origin HEAD:main
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore .\SilenceManager.sln
+      - name: Build
+        run: dotnet build .\SilenceManager.sln -c Release --no-restore
+      - name: Publish standalone Windows x64 executable
+        run: >-
+          dotnet publish .\src\SilenceManager\SilenceManager.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
+          -o .\artifacts\SilenceManager
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SilenceManager-win-x64
+          path: .\artifacts\SilenceManager\SilenceManager.exe
+          if-no-files-found: error
