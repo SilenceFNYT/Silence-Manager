@@ -105,7 +105,9 @@ public sealed class LocalModCatalogService
             ZipArchiveEntry? descriptionEntry = entries.FirstOrDefault(entry =>
                 string.Equals(Path.GetFileName(entry.FullName), "Description.txt", StringComparison.OrdinalIgnoreCase));
 
-            string author = ReadText(authorEntry);
+            string author = folderName.Equals("Gorilla Shirts", StringComparison.OrdinalIgnoreCase)
+                ? "developer9998"
+                : ReadText(authorEntry);
             string description = ReadText(descriptionEntry);
             string safeId = CreateStableId(folderName);
             string archiveFolder = prefix;
