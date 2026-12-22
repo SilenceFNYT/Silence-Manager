@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<InstalledMod> _installedMods = [];
     private readonly ObservableCollection<string> _configFiles = [];
     private readonly Dictionary<int, List<ModEntry>> _catalogPageCache = [];
+    private readonly HashSet<string> _installedDiskNames = new(StringComparer.OrdinalIgnoreCase);
     private List<ModEntry> _bundledCatalog = [];
     private AppSettings _settings;
     private ModEntry? _selectedMod;
@@ -136,6 +137,9 @@ public partial class MainWindow : Window
                 || x.Author.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || x.Description.Contains(search, StringComparison.OrdinalIgnoreCase));
 
+        foreach (ModEntry mod in _allMods)
+            mod.IsInstalled = IsInstalled(mod);
+
         _visibleMods.Clear();
         foreach (ModEntry mod in query.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
             _visibleMods.Add(mod);
@@ -232,6 +236,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        SelectedModPanel.Visibility = Visibility.Visible;
         SelectedModName.Text = _selectedMod.Name;
         SelectedModMeta.Text = $"by {_selectedMod.Author}  ·  v{_selectedMod.Version}  ·  {_selectedMod.Category}";
         SelectedDescription.Text = _selectedMod.Description;
@@ -240,12 +245,22 @@ public partial class MainWindow : Window
             : "BepInEx 5 · " + string.Join(" · ", _selectedMod.Dependencies);
         SelectedBadges.Children.Clear();
         AddBadge(_selectedMod.LoaderLabel);
-        AddBadge(_selectedMod.PriceLabel);
+        if (!string.IsNullOrWhiteSpace(_selectedMod.PriceLabel))
+            AddBadge(_selectedMod.PriceLabel);
+        if (IsInstalled(_selectedMod))
+            AddBadge("Installed", "#24563B");
         if (_selectedMod.UsesInjector)
             AddBadge("Injector required", "#624A34");
         if (_selectedMod.Gated && !_selectedMod.Owned)
             AddBadge("Access required", "#624A34");
-        if (!_selectedMod.CanInstall)
+
+        bool managedInstalled = IsManagedInstalled(_selectedMod);
+        bool detectedInstalled = IsInstalled(_selectedMod);
+        if (managedInstalled)
+            InstallStatusText.Text = "Installed and managed by Silence Manager. You can update it here.";
+        else if (detectedInstalled)
+            InstallStatusText.Text = "Detected in BepInEx/plugins. This copy is not managed by Silence Manager, so automatic updates are disabled to protect its files.";
+        else if (!_selectedMod.CanInstall)
             InstallStatusText.Text = _selectedMod.UsesInjector
                 ? "This entry uses an injector flow that this version of Silence Manager does not install."
                 : _selectedMod.Gated && !_selectedMod.Owned
@@ -254,9 +269,7 @@ public partial class MainWindow : Window
         else
             InstallStatusText.Text = "Ready. Close Gorilla Tag before installing or updating.";
 
-        InstallSelectedButton.IsEnabled = _selectedMod.CanInstall && GameLocator.IsGameFolder(_settings.GamePath);
-        FooterInstallButton.IsEnabled = InstallSelectedButton.IsEnabled;
-        InstallSelectedButton.Content = IsInstalled(_selectedMod.Guid) ? "Update selected" : "Install selected";
+        UpdateInstallActionState();
         OpenModPageButton.IsEnabled = IsSafeHttpsUrl(_selectedMod.MonkeForgeUrl);
         OpenSourceButton.IsEnabled = IsSafeHttpsUrl(_selectedMod.SourceUrl);
     }
@@ -277,15 +290,14 @@ public partial class MainWindow : Window
     private void ClearSelectedMod()
     {
         _selectedMod = null;
+        SelectedModPanel.Visibility = Visibility.Collapsed;
         SelectedModName.Text = "Choose a mod";
         SelectedModMeta.Text = "Select an entry to see its details.";
         SelectedDescription.Text = "The mod description will appear here.";
         SelectedDependencies.Text = "BepInEx 5";
         SelectedBadges.Children.Clear();
         InstallStatusText.Text = "Select a mod to get started.";
-        InstallSelectedButton.IsEnabled = false;
-        FooterInstallButton.IsEnabled = false;
-        InstallSelectedButton.Content = "Install selected";
+        UpdateInstallActionState();
         OpenModPageButton.IsEnabled = false;
         OpenSourceButton.IsEnabled = false;
     }
@@ -347,6 +359,13 @@ public partial class MainWindow : Window
         _installedMods.Clear();
         foreach (InstalledMod mod in _installer.ListInstalled())
             _installedMods.Add(mod);
+
+        RefreshInstalledDiskIndex();
+        ModEntry? previouslySelected = _selectedMod;
+        ApplyFilters();
+        if (previouslySelected != null && _visibleMods.Contains(previouslySelected))
+            ModListBox.SelectedItem = previouslySelected;
+
         if (_selectedInstalled != null)
         {
             _selectedInstalled = _installedMods.FirstOrDefault(x => x.Guid == _selectedInstalled.Guid);
@@ -354,6 +373,48 @@ public partial class MainWindow : Window
         }
         await Task.CompletedTask;
     }
+
+    private void RefreshInstalledDiskIndex()
+    {
+        _installedDiskNames.Clear();
+        if (!GameLocator.IsGameFolder(_settings.GamePath))
+            return;
+
+        string pluginsRoot = Path.Combine(_settings.GamePath!, "BepInEx", "plugins");
+        if (!Directory.Exists(pluginsRoot))
+            return;
+
+        try
+        {
+            foreach (string directory in Directory.EnumerateDirectories(pluginsRoot, "*", SearchOption.AllDirectories))
+                AddInstalledDiskName(Path.GetFileName(directory));
+
+            foreach (string file in Directory.EnumerateFiles(pluginsRoot, "*.dll", SearchOption.AllDirectories))
+                AddInstalledDiskName(Path.GetFileNameWithoutExtension(file));
+
+            foreach (string file in Directory.EnumerateFiles(pluginsRoot, "*.dll.disabled", SearchOption.AllDirectories))
+            {
+                string fileName = Path.GetFileName(file);
+                const string disabledSuffix = ".dll.disabled";
+                if (fileName.EndsWith(disabledSuffix, StringComparison.OrdinalIgnoreCase))
+                    AddInstalledDiskName(fileName[..^disabledSuffix.Length]);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetProgress("Some plugin files could not be scanned for installed mods.");
+        }
+    }
+
+    private void AddInstalledDiskName(string? value)
+    {
+        string normalized = NormalizeInstalledName(value);
+        if (normalized.Length > 0)
+            _installedDiskNames.Add(normalized);
+    }
+
+    private static string NormalizeInstalledName(string? value) =>
+        string.Concat((value ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));
 
     private void InstalledListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -493,8 +554,7 @@ public partial class MainWindow : Window
         GamePathTextBox.Text = path;
         SaveSettings();
         UpdateGameStatus();
-        InstallSelectedButton.IsEnabled = _selectedMod?.CanInstall == true;
-        FooterInstallButton.IsEnabled = InstallSelectedButton.IsEnabled;
+        _ = RefreshInstalledAsync();
         RefreshConfigs();
         SetProgress("Gorilla Tag folder saved.");
     }
@@ -585,7 +645,34 @@ public partial class MainWindow : Window
         HeaderStatusText.Text = valid ? _settings.GamePath : "Gorilla Tag mod manager";
     }
 
-    private bool IsInstalled(string guid) => _installedMods.Any(x => string.Equals(x.Guid, guid, StringComparison.OrdinalIgnoreCase));
+    private bool IsManagedInstalled(ModEntry mod) =>
+        _installedMods.Any(x => string.Equals(x.Guid, mod.Guid, StringComparison.OrdinalIgnoreCase));
+
+    private bool IsInstalled(ModEntry mod)
+    {
+        if (IsManagedInstalled(mod))
+            return true;
+
+        return new[] { mod.Guid, mod.Id, mod.Name }
+            .Select(NormalizeInstalledName)
+            .Any(name => name.Length > 0 && _installedDiskNames.Contains(name));
+    }
+
+    private void UpdateInstallActionState()
+    {
+        bool hasSelection = _selectedMod != null;
+        bool managedInstalled = hasSelection && IsManagedInstalled(_selectedMod!);
+        bool detectedInstalled = hasSelection && IsInstalled(_selectedMod!);
+        bool canInstall = hasSelection
+            && _selectedMod!.CanInstall
+            && GameLocator.IsGameFolder(_settings.GamePath)
+            && (!detectedInstalled || managedInstalled);
+
+        InstallSelectedButton.Content = managedInstalled ? "Update selected" : detectedInstalled ? "Installed" : "Install selected";
+        InstallSelectedButton.IsEnabled = canInstall;
+        FooterInstallButton.Content = managedInstalled ? "Update Selected" : detectedInstalled ? "Installed" : "Install / Update Selected";
+        FooterInstallButton.IsEnabled = canInstall;
+    }
 
     private static bool IsSafeHttpsUrl(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.Scheme == Uri.UriSchemeHttps;
@@ -611,8 +698,12 @@ public partial class MainWindow : Window
 
     private void SetBusy(bool busy)
     {
-        InstallSelectedButton.IsEnabled = !busy && _selectedMod?.CanInstall == true && GameLocator.IsGameFolder(_settings.GamePath);
-        FooterInstallButton.IsEnabled = InstallSelectedButton.IsEnabled;
+        UpdateInstallActionState();
+        if (busy)
+        {
+            InstallSelectedButton.IsEnabled = false;
+            FooterInstallButton.IsEnabled = false;
+        }
         RefreshCatalogButton.IsEnabled = !busy;
         InstallBepInExButton.IsEnabled = !busy;
     }
