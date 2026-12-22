@@ -56,6 +56,14 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
             if (IsGameRunning())
                 throw new InvalidOperationException("Close Gorilla Tag before installing or updating plugins.");
 
+            if (mod.IsLocalMod)
+            {
+                InstalledMod localRecord = InstallLocalDllsToPluginsRoot(mod, stage, plugins, previousRecords, installedVersion);
+                stage = null;
+                progress($"Installed {mod.Name} {installedVersion}.");
+                return localRecord;
+            }
+
             progress($"Installing {mod.Name}…");
             string? backup = null;
             if (Directory.Exists(target))
@@ -128,23 +136,38 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
                 throw new InvalidOperationException("Close Gorilla Tag before enabling or disabling plugins.");
 
             string plugins = Path.GetFullPath(Path.Combine(gamePath, "BepInEx", "plugins"));
-            string folder = ResolveManagedFolder(plugins, mod.FolderName);
-            if (!Directory.Exists(folder))
-                throw new DirectoryNotFoundException($"The managed plugin folder for {mod.Name} no longer exists.");
-
-            foreach (string path in Directory.EnumerateFiles(folder, "*.dll", SearchOption.AllDirectories).ToList())
+            if (mod.FilesInPluginsRoot)
             {
-                string disabledPath = path + ".disabled";
-                if (!enabled && !File.Exists(disabledPath))
-                    File.Move(path, disabledPath);
-            }
-            if (enabled)
-            {
-                foreach (string path in Directory.EnumerateFiles(folder, "*.dll.disabled", SearchOption.AllDirectories).ToList())
+                foreach (string file in mod.Files)
                 {
-                    string enabledPath = path[..^".disabled".Length];
-                    if (!File.Exists(enabledPath))
-                        File.Move(path, enabledPath);
+                    string path = ResolveManagedFile(plugins, file);
+                    string disabledPath = path + ".disabled";
+                    if (!enabled && File.Exists(path))
+                        File.Move(path, disabledPath);
+                    else if (enabled && File.Exists(disabledPath) && !File.Exists(path))
+                        File.Move(disabledPath, path);
+                }
+            }
+            else
+            {
+                string folder = ResolveManagedFolder(plugins, mod.FolderName);
+                if (!Directory.Exists(folder))
+                    throw new DirectoryNotFoundException($"The managed plugin folder for {mod.Name} no longer exists.");
+
+                foreach (string path in Directory.EnumerateFiles(folder, "*.dll", SearchOption.AllDirectories).ToList())
+                {
+                    string disabledPath = path + ".disabled";
+                    if (!enabled && !File.Exists(disabledPath))
+                        File.Move(path, disabledPath);
+                }
+                if (enabled)
+                {
+                    foreach (string path in Directory.EnumerateFiles(folder, "*.dll.disabled", SearchOption.AllDirectories).ToList())
+                    {
+                        string enabledPath = path[..^".disabled".Length];
+                        if (!File.Exists(enabledPath))
+                            File.Move(path, enabledPath);
+                    }
                 }
             }
 
@@ -172,9 +195,21 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
                 throw new InvalidOperationException("Close Gorilla Tag before removing plugins.");
 
             string plugins = Path.GetFullPath(Path.Combine(gamePath, "BepInEx", "plugins"));
-            string folder = ResolveManagedFolder(plugins, mod.FolderName);
-            if (Directory.Exists(folder))
-                Directory.Delete(folder, recursive: true);
+            if (mod.FilesInPluginsRoot)
+            {
+                foreach (string file in mod.Files)
+                {
+                    string path = ResolveManagedFile(plugins, file);
+                    if (File.Exists(path)) File.Delete(path);
+                    if (File.Exists(path + ".disabled")) File.Delete(path + ".disabled");
+                }
+            }
+            else
+            {
+                string folder = ResolveManagedFolder(plugins, mod.FolderName);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
             List<InstalledMod> installed = store.LoadInstalled();
             installed.RemoveAll(x => string.Equals(x.Guid, mod.Guid, StringComparison.OrdinalIgnoreCase));
             store.SaveInstalled(installed);
@@ -211,6 +246,106 @@ public sealed class ModInstaller(MonkeForgeClient forge, AppDataStore store, Act
         if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The stored plugin folder path is invalid.");
         return path;
+    }
+
+    private static string ResolveManagedFile(string pluginsRoot, string fileName)
+    {
+        string safeName = Path.GetFileName(fileName);
+        if (!safeName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(safeName, fileName, StringComparison.Ordinal))
+            throw new InvalidDataException("The stored plugin file name is invalid.");
+        string path = Path.GetFullPath(Path.Combine(pluginsRoot, safeName));
+        string prefix = pluginsRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The stored plugin file path is invalid.");
+        return path;
+    }
+
+    private InstalledMod InstallLocalDllsToPluginsRoot(ModEntry mod, string stage, string plugins,
+        List<InstalledMod> previousRecords, string installedVersion)
+    {
+        string[] stagedDlls = Directory.GetFiles(stage, "*.dll", SearchOption.AllDirectories);
+        if (stagedDlls.Length == 0)
+            throw new InvalidDataException($"No DLL files were found for {mod.Name}.");
+
+        string[] names = stagedDlls.Select(Path.GetFileName).Select(x => x!).ToArray();
+        if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
+            throw new InvalidDataException($"The {mod.Name} package contains multiple DLLs with the same file name.");
+
+        InstalledMod? previous = previousRecords.FirstOrDefault(x => string.Equals(x.Guid, mod.Guid, StringComparison.OrdinalIgnoreCase));
+        var previousOwned = new HashSet<string>(previous?.Files ?? [], StringComparer.OrdinalIgnoreCase);
+        foreach (string name in names)
+        {
+            string destination = ResolveManagedFile(plugins, name);
+            bool belongsToThisMod = previous?.FilesInPluginsRoot == true && previousOwned.Contains(name);
+            if ((File.Exists(destination) || File.Exists(destination + ".disabled")) && !belongsToThisMod)
+                throw new IOException($"A plugin file named {name} already exists in BepInEx/plugins and is not managed by this mod. Move it before installing {mod.Name}.");
+        }
+
+        var backups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var written = new List<string>();
+        try
+        {
+            foreach (string name in names)
+            {
+                string destination = ResolveManagedFile(plugins, name);
+                string source = stagedDlls.First(x => string.Equals(Path.GetFileName(x), name, StringComparison.OrdinalIgnoreCase));
+                string? existing = File.Exists(destination) ? destination : File.Exists(destination + ".disabled") ? destination + ".disabled" : null;
+                if (existing != null)
+                {
+                    string backup = existing + ".silence-backup-" + Guid.NewGuid().ToString("N");
+                    File.Move(existing, backup);
+                    backups[name] = backup;
+                }
+                File.Copy(source, destination, overwrite: false);
+                written.Add(destination);
+            }
+
+            bool wasEnabled = previous?.Enabled ?? true;
+            if (!wasEnabled)
+                foreach (string destination in written)
+                    File.Move(destination, destination + ".disabled");
+
+            var record = new InstalledMod
+            {
+                Guid = mod.Guid,
+                Name = mod.Name,
+                Version = installedVersion,
+                FolderName = "",
+                FilesInPluginsRoot = true,
+                Enabled = wasEnabled,
+                InstalledAt = DateTimeOffset.UtcNow,
+                Files = names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList()
+            };
+            previousRecords.RemoveAll(x => string.Equals(x.Guid, mod.Guid, StringComparison.OrdinalIgnoreCase));
+            previousRecords.Add(record);
+            store.SaveInstalled(previousRecords);
+
+            if (previous != null && !previous.FilesInPluginsRoot)
+            {
+                string oldFolder = ResolveManagedFolder(plugins, previous.FolderName);
+                if (Directory.Exists(oldFolder))
+                    Directory.Delete(oldFolder, recursive: true);
+            }
+            foreach (string backup in backups.Values)
+                if (File.Exists(backup)) File.Delete(backup);
+            return record;
+        }
+        catch
+        {
+            foreach (string destination in written)
+            {
+                if (File.Exists(destination)) File.Delete(destination);
+                if (File.Exists(destination + ".disabled")) File.Delete(destination + ".disabled");
+            }
+            foreach (var pair in backups)
+            {
+                string destination = ResolveManagedFile(plugins, pair.Key);
+                if (File.Exists(pair.Value))
+                    File.Move(pair.Value, destination);
+            }
+            throw;
+        }
     }
 
     private static List<string> ExtractLocalModDlls(ModEntry mod, string stage)
