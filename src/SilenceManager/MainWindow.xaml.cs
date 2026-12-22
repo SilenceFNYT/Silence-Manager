@@ -304,6 +304,7 @@ public partial class MainWindow : Window
 
     private async void RefreshCatalog_Click(object sender, RoutedEventArgs e)
     {
+        await RefreshInstalledAsync();
         await LoadCatalogPageAsync(_catalogPage, refresh: true);
     }
 
