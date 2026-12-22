@@ -1,0 +1,26 @@
+# .NET build output
+**/bin/
+**/obj/
+artifacts/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio
+.vs/
+_ReSharper*/
+*.DotSettings.user
+
+# Rider
+.idea/
+*.sln.iml
+
+# OS/editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local user state / downloaded test files
+*.local.json
+*.log

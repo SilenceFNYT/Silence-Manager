@@ -1,0 +1,259 @@
+{
+  "source": "https://monkeforge.org/api/v1/mods?sort=newest&page=1&limit=12",
+  "retrievedAt": "2026-12-22",
+  "totalAvailable": 30,
+  "page": 1,
+  "limit": 12,
+  "mods": [
+    {
+      "guid": "com.brady.monkeos",
+      "id": "com.brady.monkeos",
+      "name": "MonkeOS",
+      "author": "Brady",
+      "version": "2.2.8",
+      "category": "Other",
+      "description": "# MonkeOS v2.2.8\n\nA standalone Gorilla Tag PCVR computer upgrade built on **GorillaLibrary**, featuring instant switching between **Classic CI** and **MonkeOS** monitor themes, custom wallpapers & keyboard themes, a lightweight ComputerInterface mod API bridge, modded lobbies, room favorites & player muting, live MonkeForge downloads, custom cosmetics with outfit presets, and customizable floating nametags.\n\n> Built & tested for **Gorilla Tag (Unity 6)** with **BepInEx 5** and **GorillaLibrary**.\n\n---\n\n## Features\n\n### Dual Switchable Monitor, Wallpaper & Keyboard Themes (`Theme` Tab)\nCustomize your computer anytime from the **Theme** tab (saved automatically):\n- **Classic CI Theme:** Toni Macaroni's jet-black CI monitor housing with a crisp centered `CI` badge, full-screen `TextMeshProUGUI` classic menu (`Game Settings` submenu + built-in & custom tabs + clean `Page X / Y` footer), purple `DELETE` & green `UP`/`DOWN` accent keys, and classic click sound.\n- **MonkeOS Theme:** Modern flat jet-black monitor with custom wallpaper, live lock screen clock, player count, **FPS, Ping, and Room** stats, and sidebar UI.\n- **Custom Wallpapers, Screen Colors & Keyboard Themes:** Pick custom screen/text color accents, keyboard themes, and drop your own `.png`/`.jpg` wallpapers into `BepInEx/plugins/MonkeOS/Wallpapers/`.\n- **Auto-Lock Screensaver:** Automatically returns to the lock screen clock after 60 seconds of inactivity (toggleable).\n- **Update-proof Stump CRT & COC hider:** Dynamically locates Stump's combined CRT and Code of Conduct meshes by `TreeRoom` world bounds and adds sleek jet-black backing boards behind the MOTD and Code of Conduct text.\n\n### Lightweight ComputerInterface API Bridge + Native MonkeOS API\n- **MonkeOS Custom Screens:** Native discovery of `[ComputerScannable]` / `[ComputerCustomScreen]` (`ComputerScreen`) mods.\n- **Lightweight CI API Bridge:** Reflection-only bridge (`LegacyCIViewScreen`) that discovers external mods implementing `IComputerModEntry` or `IComputerViewEntry` and exposes them directly as tabs on MonkeOS.\n\n### Built-In Screens & Modules\n- **Room Favorites & Lobby Players (`Room` / `Players`):** Save favorite room codes for 1-click joining and view/mute players in your current lobby directly from the computer.\n- **Modded Lobbies (`Modded`):** Synced with **GorillaLibrary** (`DEFAULT` queue + `MODDED_Casual`, `MODDED_Infection`, `MODDED_Paintbrawl`, `MODDED_FreezeTag`), Quick-Join codes, and live room status.\n- **MonkeForge Live Mod Store (`MonkeForge`):** Browse [monkeforge.org](https://monkeforge.org) in-game (`NEWEST`, `DOWNLOADS`, `UPDATED`, `INSTALLED`), see **`[INSTALLED]`** and **`[UPD]`** update badges, safely update or uninstall BepInEx 5 `.dll` / `.zip` releases in `BepInEx/plugins/MonkeForge/`, and hot-load `BaseUnityPlugin` mods live without restarting.\n- **Custom Cosmetics + Wardrobe `CUSTOM` Tab + Gorilla Shirts + Outfit Presets (`Cosmetics`):** Drop `.holdable`, `.hat`, `.badge`, `.material`, or `.cmat` files into `BepInEx/plugins/MonkeOS/CustomCosmetics/` and `.gshirt` / `.shirt` files into `BepInEx/plugins/MonkeOS/Shirts/` (live refresh supported without restarting). Adds a **`CUSTOM`** section (`HOLD`, `HATS`, `BADGE`, `MAT`, `SHIRT`) with upright 3D previews to every in-game Wardrobe via `GorillaLibrary.Wardrobe`, networked safely via **GorillaLibrary NetChannels**, with **5 Outfit Presets** and automatic save/restore on startup.\n- **WhoIsTalking & `Nametags` Tab:** Floating player-colored nametags with black outlines, white **`{fps}Hz`** refresh-rate display, `(steam)` badges, hat-aware height adjustment, per-camera billboarding (faces VR + third-person cameras cleanly), and an always-white outlined speaker icon when players are talking — with a dedicated **`Nametags`** tab to toggle every option.\n- **MonkeForge & GorillaLibrary Auto-Updaters (`OPTION 4` / `OPTION 3`):** Checks MonkeForge (`monkeforge.org`) and GorillaLibrary (`GitHub`) on startup, displays a top-right red **`OUTDATED`** badge and startup update prompt when a newer release is available, and installs MonkeOS on `OPTION 4` (`F4`) or GorillaLibrary on `OPTION 3` (`F3`).\n- **PC Keyboard Support (`F8`):** Press **`F8`** on desktop to control the computer with Arrow keys, `Enter`, `Backspace`, `Esc`, `F1`–`F4`, `0`–`9`, and `A`–`Z`.\n\n---\n\n## Requirements\n\n- **Gorilla Tag (PCVR / Steam)**\n- **BepInEx 5** (Mono)\n- **[GorillaLibrary](https://github.com/GorillaTagModdingHub/GorillaLibrary/releases/latest)** (`GorillaLibrary.dll` + `GorillaLibrary.Wardrobe.dll`)\n\n---\n\n## Installation\n\n1. Install **BepInEx 5** into your Gorilla Tag directory.\n2. Download **`MonkeOS-v2.2.8.zip`** from [Releases](https://github.com/brady55435/MonkeOS/releases) (includes `MonkeOS.dll`, `CustomCosmetics.dll`, `GorillaLibrary.dll`, and `GorillaLibrary.Wardrobe.dll`) and extract it into `Gorilla Tag/BepInEx/plugins/MonkeOS/` (or put `GorillaLibrary*.dll` in `BepInEx/plugins/GorillaLibrary/`).\n3. Launch Gorilla Tag! *(If a newer GorillaLibrary version comes out later, MonkeOS will prompt you on startup to update it with `OPTION 3`.)*\n   - Optional: Drop custom cosmetics into `BepInEx/plugins/MonkeOS/CustomCosmetics/`, custom shirts into `BepInEx/plugins/MonkeOS/Shirts/`, and custom wallpapers into `BepInEx/plugins/MonkeOS/Wallpapers/`.\n\n---\n\n## Building from Source\n\n### Prerequisites\n- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)\n- Gorilla Tag (Steam) with **BepInEx 5** and **GorillaLibrary** installed\n\n### Build Steps\n```powershell\ngit clone https://github.com/brady55435/MonkeOS.git\ncd MonkeOS\n\n# Default Steam install path (C:\\Program Files (x86)\\Steam\\steamapps\\common\\Gorilla Tag):\ndotnet build src/MonkeOS/MonkeOS.csproj -c Release\n\n# Custom Gorilla Tag install path:\ndotnet build src/MonkeOS/MonkeOS.csproj -c Release -p:GamePath=\"D:\\SteamLibrary\\steamapps\\common\\Gorilla Tag\"\n```\n\nCompiled **`MonkeOS.dll`** and **`CustomCosmetics.dll`** are copied automatically to `dist/` and `$(GamePath)/BepInEx/plugins/MonkeOS/`.\n\n---\n\n## Developer API: Adding a Custom Screen to MonkeOS\n\n```csharp\nusing GorillaComputer.Behaviours;\nusing GorillaComputer.Models;\n\n[assembly: ComputerScannable]\n\nnamespace MyMod\n{\n    [ComputerCustomScreen]\n    public class MyCustomScreen : ComputerScreen\n    {\n        public override string Title => \"My Mod\";\n        public override string Summary => \"[ENTER] Toggle | [OPT 1] Reset\";\n\n        private bool _enabled;\n\n        public override string GetContent() =>\n            $\"My Mod Status: {(_enabled ? \"<color=green>ON</color>\" : \"<color=red>OFF</color>\")}\";\n\n        public override void ProcessScreen(KeyBinding key)\n        {\n            if (key == KeyBinding.enter) { _enabled = !_enabled; UpdateScreen(); }\n            else if (key == KeyBinding.option1) { _enabled = false; UpdateScreen(); }\n        }\n    }\n}\n```\n\nExternal BepInEx mods targeting `IComputerModEntry` or `IComputerViewEntry` are also automatically discovered and bridged via `LegacyCIViewScreen`.\n\n---\n\n## Credits & License\n\nMonkeOS v2.2.8 is licensed under the **[MIT License](LICENSE)**.\n\nThanks to the Gorilla Tag modding community projects that inspired and support MonkeOS:\n\n- **[Toni Macaroni](https://github.com/ToniMacaroni/ComputerInterface)** — Original `ComputerInterface` Monitor AssetBundle (MIT) & classic CI theme inspiration.\n- **[GorillaTagModdingHub](https://github.com/GorillaTagModdingHub/GorillaLibrary)** — `GorillaLibrary` & `GorillaLibrary.Wardrobe` (modded gamemode sync & custom wardrobe API).\n- **[wryser](https://github.com/wryser/CustomCosmetics)** — `CustomCosmetics` descriptor format (`HoldableDescriptor`, `HatDescriptor`, `BadgeDescriptor`, `MaterialDescriptor`) and bone attachment conventions.\n- **[developer9998](https://github.com/developer9998/GorillaShirts)** — Inspiration for `.gshirt` / `.shirt` custom shirt support.\n- **[Shadee-s3](https://github.com/Shadee-s3/ChillinzTagz)** — `ChillinzTagz`, inspiring the `WhoIsTalking` nametag and voice indicator style.\n- **[MonkeForge](https://monkeforge.org)** — Public mod catalog & download API powering the in-game MonkeForge browser.\n\n---\n\n## Disclaimer\n\nThis product is not affiliated with Gorilla Tag or Another Axiom LLC and is not endorsed or otherwise sponsored by Another Axiom LLC. Portions of the materials contained herein are property of Another Axiom LLC. © 2021 Another Axiom LLC.",
+      "monkeForgeUrl": "https://monkeforge.org/view/com.brady.monkeos",
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 103,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [
+        "GorillaLibrary",
+        "GorillaLibrary.Wardrobe"
+      ],
+      "status": "approved",
+      "updatedAt": "2026-12-21T23:45:41.340938+00:00"
+    },
+    {
+      "guid": "dev.sirkingbinx.bingusnametagsplusplus",
+      "id": "bnametags",
+      "name": "BingusNametags++",
+      "author": "sirkingbinx",
+      "version": "1.9.1",
+      "category": "Cosmetic",
+      "description": "BingusNametags++ is a simple, clean, but customizable nametag mod for Gorilla Tag. You can customize it to your needs with a very cool featureset:\n\n- customize your own nametag with **bold** *italicized*, underlined, and colored text\n- customize the font used by pasting a `.ttf` or `.otf` file into the data directory\n- change visibility of certain items (such as platform/special user icons and the nametags themselves)\n- change offset, scale, and visibility of nametags\n- change where the nametag is visible (for example, show in VR but not on the PC monitor)\n\nIt's also open-source, free, and doesn't take up half of your screen.",
+      "monkeForgeUrl": "https://monkeforge.org/view/bnametags",
+      "sourceUrl": "https://github.com/sirkingbinx/BingusNametagsPlusPlus",
+      "loaders": [
+        "bepinex5",
+        "bepinex6",
+        "melonloader"
+      ],
+      "downloads": 309705,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-12-21T01:06:39.065782+00:00"
+    },
+    {
+      "guid": "com.olibobs.monkemessenger",
+      "id": "monkemessaging",
+      "name": "MonkeMessenger",
+      "author": "Olibobs",
+      "version": "1.1.0",
+      "category": "Utilities",
+      "description": "# MonkeMessaging\r\nA Gorilla Tag mod that adds friends, room joining, and direct messages to the in-game computer. It replaces the Banana Mail screen when you press the banana button, and you can still open normal Banana Mail from Settings (or Option 3 on the setup screen).\r\n## what the mod does ig\r\n- direct messaging with end-to-end encryption\r\n- friends list, friend requests, and blocking\r\n- see when friends are online and join their room straight from the computer\r\n- room code privacy settings (Friends, Public Only, or Hidden)\r\n- banana light flashes when you have unread stuff\r\n- optional chat filter no one is gonna use\r\n- recovery code for if you switch PCs (just gives you back your account because your encryption key and account stuff are stored locally in your appdata because i couldnt think of a better way to do it)\r\n- you can report people to me via it if you want to\r\n## installation stuff just as normal\r\n1. Make sure you have BepInEx installed for Gorilla Tag\r\n2. Download `MonkeMessaging.dll` from the Releases page\r\n3. Put it into your`\\BepInEx\\plugins` in your games directory\r\n4. Launch the game, open the computer, and press the banana button to pick whatever username you want to use\r\n## basic stuff on how to use it etc\r\n- `Up / Down` - move cursor or scroll chat\r\n- `Enter` - select / send message\r\n- `Option 1` - space bar when typing in chat\r\n- `Option 2` - join friend's room (or report them if they aren't in a joinable room and your message box is empty)\r\n- `Option 3` / `Backspace` - back or exit\r\n- `Letters on the keyboard` - the letter you press which is pretty obvious lol\r\n- `Banana button` - open/close from any menu\r\n## privacy stuff so people trust me tbh\r\nMessages are encrypted on your PC before being sent to the server, so the server only stores encrypted text. The server stores your PlayFab ID(dont worry i cant do anything with this), username, friends/block list, and encrypted messages (messages can never be viewed on the server unless a user is reported).\r\nIf you report someone, your mod sends the decryption keys for recent messages in that chat so i can figure out what their fate is.(if its valid) People that break rules can be muted or banned.\r\n## Disclaimer\r\nThis product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift and is not endorsed or otherwise sponsored by Another Axiom. Portions of the materials contained herein are property of Another Axiom. ©2021 Another Axiom Inc.",
+      "monkeForgeUrl": "https://monkeforge.org/view/monkemessaging",
+      "sourceUrl": "https://github.com/Olibobs81/MonkeMessaging",
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 20,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-12-12T22:12:44.366171+00:00"
+    },
+    {
+      "guid": "com.tonimacaroni.computerinterface",
+      "id": "computerinterface",
+      "name": "Computer Interface",
+      "author": "DecalFree",
+      "version": "2.1.6",
+      "category": "Utilities",
+      "description": "Computer Interface is a Gorilla Tag library to interface with the Gorilla OS.\r\n\r\nFor more information, [see the README](https://github.com/DecalFree/ComputerInterface#table-of-contents).",
+      "monkeForgeUrl": "https://monkeforge.org/view/computerinterface",
+      "sourceUrl": "https://github.com/DecalFree/ComputerInterface",
+      "loaders": [
+        "bepinex5",
+        "melonloader"
+      ],
+      "downloads": 10550,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-12-11T22:21:48.327206+00:00"
+    },
+    {
+      "guid": "com.monkeframes.monkeframes",
+      "id": "monkeframes",
+      "name": "MonkeFrames",
+      "author": "monkeframes",
+      "version": "2.2",
+      "category": "Utilities",
+      "description": "MonkeFrames is a keyframe-based camera animator loosely based on the Orion Drift spectator view that allows you to plan out camera movements with transitions for each property.\r\n\r\nCreate a keyframe by pressing V. It's properties will show up on the MonkeFrames panel in the top right. You can tweak its transitions, position, and rotation, or replace the currently selected keyframe by pressing X.",
+      "monkeForgeUrl": "https://monkeforge.org/view/monkeframes",
+      "sourceUrl": "https://github.com/MonkeFrames/MonkeFrames",
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 53,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-12-06T19:24:00.401415+00:00"
+    },
+    {
+      "guid": "com.mattrax.ultimatemenu",
+      "id": "com.mattrax.ultimatemenu",
+      "name": "UltimateMenu",
+      "author": "MATTRAX",
+      "version": "1.8.102",
+      "category": "Utilities",
+      "description": "Useful GorillaTag Mod Menu for Content Creator ✨                                                                  \n\n<div align=\"center\">\n\n# UltimateMenu\n\n<p align=\"center\">\n  <img src=\"https://flagcdn.com/w40/gb.png\" width=\"40\" alt=\"English\"> \n  <img src=\"https://flagcdn.com/w40/fr.png\" width=\"40\" alt=\"French\"> \n  <img src=\"https://flagcdn.com/w40/de.png\" width=\"40\" alt=\"German\"> \n  <img src=\"https://flagcdn.com/w40/es.png\" width=\"40\" alt=\"Spanish\"> \n  <img src=\"https://flagcdn.com/w40/it.png\" width=\"40\" alt=\"Italian\"> \n  <img src=\"https://flagcdn.com/w40/pt.png\" width=\"40\" alt=\"Portuguese\"> \n  <img src=\"https://flagcdn.com/w40/nl.png\" width=\"40\" alt=\"Dutch\"> \n  <img src=\"https://flagcdn.com/w40/pl.png\" width=\"40\" alt=\"Polish\"> \n  <img src=\"https://flagcdn.com/w40/cz.png\" width=\"40\" alt=\"Czech\"> \n  <img src=\"https://flagcdn.com/w40/hu.png\" width=\"40\" alt=\"Hungarian\"> \n  <img src=\"https://flagcdn.com/w40/ro.png\" width=\"40\" alt=\"Romanian\"> \n  <img src=\"https://flagcdn.com/w40/dk.png\" width=\"40\" alt=\"Danish\"> \n  <img src=\"https://flagcdn.com/w40/se.png\" width=\"40\" alt=\"Swedish\"> \n  <img src=\"https://flagcdn.com/w40/fi.png\" width=\"40\" alt=\"Finnish\"> \n  <img src=\"https://flagcdn.com/w40/tr.png\" width=\"40\" alt=\"Turkish\"> \n  <img src=\"https://flagcdn.com/w40/ua.png\" width=\"40\" alt=\"Ukrainian\"> \n  <img src=\"https://flagcdn.com/w40/ru.png\" width=\"40\" alt=\"Russian\"> \n  <img src=\"https://flagcdn.com/w40/jp.png\" width=\"40\" alt=\"Japanese\">\n<p>\n\n**GT ModMenu for content creator with a Liquid Glass UI & Shaders**\n\n<a href=\"https://store.steampowered.com/app/250820/SteamVR\"><img src=\"https://www.google.com/s2/favicons?domain=store.steampowered.com&amp;sz=64\" width=\"64\" alt=\"SteamVR\"></a>\n&nbsp;\n<a href=\"https://www.meta.com/fr/quest/setup\"><img src=\"https://www.google.com/s2/favicons?domain=meta.com&amp;sz=64\" width=\"64\" alt=\"Meta Horizon Link\"></a>\n&nbsp;\n<a href=\"https://docs.bepinex.dev\"><img src=\"https://docs.bepinex.dev/logo.svg\" width=\"64\" alt=\"BepInEx\"></a>\n&nbsp;\n<a href=\"https://www.anotheraxiom.com/games/gorilla-tag-vr\"><img src=\"https://shared.akamai.steamstatic.com/community_assets/images/apps/1533390/50e703e1d3f97380214e300802694cbb78939191.jpg\" width=\"64\" alt=\"Gorilla Tag\"></a>\n&nbsp;\n<a href=\"https://www.anotheraxiom.com\"><img src=\"https://cdn.prod.website-files.com/642eed5606709d7c70b1ccb1/6442dc80a71be63df952a1e9_Base%20AA%20logo%20wheel_256x256.png\" width=\"64\" alt=\"Gorilla Tag\"></a>\n\n### **V1.8 Style** · **18 languages**\n\n<p>\n  <a href=\"https://github.com/MATTRAX64/UltimateMenu/releases/\"><img src=\"https://github.githubassets.com/favicons/favicon.png\" width=\"32\" alt=\"GitHub Releases\"></a>\n  &nbsp;\n  <a href=\"https://www.nexusmods.com/gorillatag/mods/1330\"><img src=\"https://www.google.com/s2/favicons?domain=nexusmods.com&amp;sz=64\" width=\"32\" alt=\"Nexus Mods\"></a>\n  &nbsp;\n  <a href=\"https://gamebanana.com/mods/716098\"><img src=\"https://www.google.com/s2/favicons?domain=gamebanana.com&amp;sz=64\" width=\"32\" alt=\"GameBanana\"></a>\n  &nbsp;\n  <a href=\"https://discord.com/invite/bucBZEdxce\"><img src=\"https://cdn.discordapp.com/icons/810644499763691540/97ccd8637aa79c7970cd6f58999766a5.png\" width=\"32\" alt=\"Gorilla Tag Modding Discord\"></a>\n  &nbsp;\n  <a href=\"https://www.patreon.com/c/MATTRAXER64xp\"><img src=\"https://www.patreon.com/favicon.ico\" width=\"32\" alt=\"Patreon\"></a>\n</p>\n\n[![Release](https://img.shields.io/github/v/release/MATTRAX64/UltimateMenu?style=flat-square&color=6c5ce7)](https://github.com/MATTRAX64/UltimateMenu/releases)\n[![Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FMATTRAX64%2FUltimateMenu%2Fmain%2F.github%2Fscripts%2Fdownloads.json&query=%24.total_affiche&label=downloads&color=6c5ce7&style=flat-square)](https://github.com/MATTRAX64/UltimateMenu/releases)\n\n### [Download](https://github.com/MATTRAX64/UltimateMenu/releases) · [Report a bug](https://github.com/MATTRAX64/UltimateMenu/issues) · [Contact](https://mattraxer64xp.page.gd)\n\n![UltimateMenu interface preview](Thumbnail/Menu.png)\n\n![URP visual effects preview](Thumbnail/PostVolumeURP.png)\n\n</div>\n\n> **UltimateMenu is an independent community project. This project uses AI to help compress and optimize files before uploading them to GitHub.**\n\n## <img src=\"UltimateMenu/Assets/Menu/Icons/Sun.png\" width=\"22\" alt=\"\"> What's new in v1.8\n\nThe **Liquid Glass** interface uses URP post-processing to render glass effects in the menu.\n\n## <img src=\"UltimateMenu/Assets/Menu/Icons/Mods.png\" width=\"22\" alt=\"\"> Features\n\n| | Feature | What you can do |\n| :---: | :--- | :--- |\n| <img src=\"UltimateMenu/Assets/Menu/Icons/Mods/VisualEffects.png\" width=\"24\" alt=\"\"> | **Visual effects** | Customize the look of the game with visual presets and post-processing. |\n| <img src=\"UltimateMenu/Assets/Menu/Icons/Mods/Camera.png\" width=\"24\" alt=\"\"> | **Character and camera** | Adjust character interactions and camera controls. |\n| <img src=\"UltimateMenu/Assets/Menu/Icons/Mods/MotionCapture.png\" width=\"24\" alt=\"\"> | **Motion capture** | Export recordings and import them into Blender. |\n| <img src=\"UltimateMenu/Assets/Menu/Icons/Settings.png\" width=\"24\" alt=\"\"> | **Profiles** | Import and export settings and customize the menu’s appearance, language, and sound. |\n| <img src=\"UltimateMenu/Assets/Menu/Icons/Mods/Performance.png\" width=\"24\" alt=\"\"> | **Performance** | Adjust Unity performance settings. |\n| <img src=\"UltimateMenu/Assets/Menu/Icons/Mods/Discord.png\" width=\"24\" alt=\"\"> | **Discord Rich Presence** | Display your in-game activity on Discord. |\n\nEach mod has its own settings.\n\n## <img src=\"UltimateMenu/Assets/Menu/Icons/Download.png\" width=\"22\" alt=\"\"> Installation\n\n1. Install [BepInEx for Gorilla Tag](https://github.com/MATTRAX64/GorillaTagModInstaller).\n2. Download `UltimateMenu.dll` from [GitHub Releases](https://github.com/MATTRAX64/UltimateMenu/releases).\n3. Place the DLL in your game’s `BepInEx\\plugins` folder.\n   - **Steam** — `C:\\Program Files (x86)\\Steam\\steamapps\\common\\Gorilla Tag\\BepInEx\\plugins`\n   - **Meta PC (Oculus)** — `C:\\Program Files\\Oculus\\Software\\Software\\another-axiom-gorilla-tag\\BepInEx\\plugins`\n4. Launch Gorilla Tag.\n\n## <img src=\"UltimateMenu/Assets/Menu/Icons/VR.png\" width=\"22\" alt=\"\"> Usage\n\nA **required tutorial** shows you how to open the menu in VR. On desktop, the menu hotkey appears when the mod loads.\n\n### Blender and 3D objects\n\n- **Mocap** — Install the [GorillaMocap Blender add-on](UltimateMenu/Assets/GorillaMocap/GorillaMocap-BlenderAsset.zip), then open it from the 3D Viewport or press **N** to find it in the sidebar.\n- **3D objects** — Use [AutoBundle.unitypackage](UltimateMenu/Assets/GorillaSpawners/AutoBundle.unitypackage) to create your own bundles with the Unity version used by Gorilla Tag. You can also browse the [community objects](GorillaSpawners_3D_Objects/).\n\n## <img src=\"UltimateMenu/Assets/Menu/Icons/Folder.png\" width=\"22\" alt=\"\"> Files and folders\n\nUltimateMenu stores its data under `BepInEx/plugins/UltimateMenu/`.\n\n| File or folder | Contents |\n| :--- | :--- |\n| `Profile.json` | Menu settings |\n| `GorillaFaces/` | Custom face images |\n| `GorillaMocap/` | Mocap exports for Blender |\n| `GorillaSpawners/` | 3D object `.bundle` files |\n| `GorillaStreams/` | Text for OBS, including the room code and player count |\n| `CrashReports/` | Error reports when reporting is enabled |\n\n---\n\n### Privacy\n\n- **Automatic crash reporting** is off until you choose Yes on the startup screen. Reports are posted to public GitHub Issues. You can change your choice in the mod menu settings.\n- **Update checks** use the GitHub API at startup.\n\n### Warning\n\nUsing mods may result in a ban under the game’s rules. Use UltimateMenu responsibly and at your own risk.\n\n---\n\n<div align=\"center\">\n\n**MATTRAX** · [Contact](https://mattraxer64xp.page.gd) · [Patreon](https://www.patreon.com/c/MATTRAXER64xp)\n\n</div>",
+      "monkeForgeUrl": "https://monkeforge.org/view/com.mattrax.ultimatemenu",
+      "sourceUrl": "https://github.com/MATTRAX64/UltimateMenu",
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 10,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": true,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-12-02T09:38:40.892813+00:00"
+    },
+    {
+      "guid": "dev.sirkingbinx.oculusreportmenu",
+      "id": "oculusreportmenu",
+      "name": "OculusReportMenu",
+      "author": "sirkingbinx",
+      "version": "2.4.0",
+      "category": "Utilities",
+      "description": "OculusReportMenu is a mod for Gorilla Tag that give you access to the MetaReportMenu (a portable leaderboard for reporting players) on SteamVR and Oculus Rift / Quest Link headsets. Press both secondaries (top buttons on your controllers) to open / close it.",
+      "monkeForgeUrl": "https://monkeforge.org/view/oculusreportmenu",
+      "sourceUrl": "https://github.com/sirkingbinx/OculusReportMenu",
+      "loaders": [
+        "bepinex5",
+        "melonloader"
+      ],
+      "downloads": 72,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-11-29T17:05:44.578171+00:00"
+    },
+    {
+      "guid": "com.mudanimates.gorillasounds",
+      "id": "com.mudanimates.gorillasounds",
+      "name": "Gorilla Sounds",
+      "author": "atp892",
+      "version": "1.1",
+      "category": "Gameplay",
+      "description": "A simple sound player for replacing songs and listening to music.\nPress F7 to open the gui.\nSongs are located in GS Files/Sounds.",
+      "monkeForgeUrl": "https://monkeforge.org/view/com.mudanimates.gorillasounds",
+      "sourceUrl": "https://github.com/atp892/GorillaSounds",
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 83,
+      "priceCents": 0,
+      "gated": false,
+      "owned": true,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-11-28T00:19:42.681944+00:00"
+    },
+    {
+      "guid": "dev.sirkingbinx.watch",
+      "id": "binxwatch",
+      "name": "BinxWatch",
+      "author": "binxutils",
+      "version": "1.0.0",
+      "category": "Cosmetic",
+      "description": "BinxWatch is an in-game watch for your gorilla. It tells time, tracks statistics, controls media, and you can ask it questions with Claude.\r\n\r\n- Tap the screen to interact with the thing\r\n- Double tap to ask Claude\r\n- Triple tap for settings & logins\r\n\r\n(Note: you need to login in Settings with your MonkeForge account to access Claude)",
+      "monkeForgeUrl": "https://monkeforge.org/view/binxwatch",
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 3,
+      "priceCents": 199,
+      "gated": true,
+      "owned": false,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-11-23T01:18:57.231211+00:00"
+    },
+    {
+      "guid": "dev.sirkingbinx.shaders",
+      "id": "binxshaders",
+      "name": "BinxShaders",
+      "author": "binxutils",
+      "version": "1.0.1",
+      "category": "Utilities",
+      "description": "BinxShaders is a high performance, easy-to-use shader compiler and injector that lets you inject Direct3D 11 shaders into Gorilla Tag and use them. It works on both desktop and in VR.\n\nBy default, it comes with plenty of included HLSL shaders so you can setup your game to look pretty without hunting down any shaders.\n\n- `F6`: Settings\n- `F7`: Analytics\n- `F8`: Reload Shaders\n- `F9`: Enable/Disable",
+      "monkeForgeUrl": "https://monkeforge.org/view/binxshaders",
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 30,
+      "priceCents": 199,
+      "gated": true,
+      "owned": false,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-11-22T22:46:49.525654+00:00"
+    },
+    {
+      "guid": "dev.sirkingbinx.os",
+      "id": "binxos",
+      "name": "BinxOS",
+      "author": "binxutils",
+      "version": "0.1.2",
+      "category": "Utilities",
+      "description": "### Public Beta\nThis is a public beta for this mod. There may be bugs and issues, you can ping me on Discord <@sirkingbinx> for bug reports.\n\nUsage tutorial: https://youtu.be/IXQr4Ps9y0M\n\n### BinxOS\nBinxOS is an in-game dashboard and general utility for Gorilla Tag that allows media controls, window docking, reporting, and mod management. If you're tired of having to deal with many different tools to achieve what you want in Gorilla Tag, this is what you're looking for.\n\n- Leaderboard: You can mute/unmute, report players, and view player and lobby information using an always-avaliable window.\n- Windows: Bring your apps from Windows 10/11 into Gorilla Tag with proper overlay management. You can dock a window to your HUD, undock it into the in-game space, and interact with them.",
+      "monkeForgeUrl": "https://monkeforge.org/view/binxos",
+      "sourceUrl": null,
+      "loaders": [
+        "bepinex5"
+      ],
+      "downloads": 135,
+      "priceCents": 199,
+      "gated": true,
+      "owned": false,
+      "usesInjector": false,
+      "dependencies": [],
+      "status": "approved",
+      "updatedAt": "2026-11-22T02:30:56.293712+00:00"
+    }
+  ],
+  "includedEntries": 11
+}
