@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     private int _catalogTotalAvailable = 30;
     private bool _loading;
     private bool _catalogPageLoading;
+    private bool _kitCatalogLoading;
 
     public MainWindow()
     {
@@ -118,7 +119,10 @@ public partial class MainWindow : Window
         if (page == "Installed")
             _ = RefreshInstalledAsync();
         else if (page == "Kits")
+        {
             RefreshKitSelection();
+            _ = EnsureKitCatalogPagesLoadedAsync();
+        }
     }
 
 
@@ -161,6 +165,41 @@ public partial class MainWindow : Window
             KitListBox.SelectedIndex = 0;
         else
             RefreshKitSelection();
+    }
+
+    private async Task EnsureKitCatalogPagesLoadedAsync()
+    {
+        if (_kitCatalogLoading)
+            return;
+
+        _kitCatalogLoading = true;
+        try
+        {
+            int pageCount = Math.Max(1, (int)Math.Ceiling(_catalogTotalAvailable / 12d));
+            for (int page = 2; page <= pageCount; page++)
+            {
+                if (_catalogPageCache.ContainsKey(page))
+                    continue;
+
+                try
+                {
+                    SetProgress($"Checking the full mod catalog for kit items (page {page} of {pageCount})…");
+                    ModCatalogPage result = await _forge.LoadCatalogPageAsync(page);
+                    _catalogPageCache[page] = result.Mods;
+                    _catalogTotalAvailable = result.TotalAvailable;
+                    pageCount = Math.Max(pageCount, (int)Math.Ceiling(_catalogTotalAvailable / (double)Math.Max(1, result.Limit)));
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidDataException)
+                {
+                    SetProgress($"Some catalog pages could not be loaded. Kits will show items that are not available yet.");
+                }
+            }
+        }
+        finally
+        {
+            _kitCatalogLoading = false;
+            RefreshKitSelection();
+        }
     }
 
     private IEnumerable<ModEntry> GetKnownMods()
