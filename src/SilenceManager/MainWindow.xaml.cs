@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 using SilenceManager.Models;
@@ -229,6 +230,12 @@ public partial class MainWindow : Window
         PreviousCatalogPageButton.IsEnabled = !_catalogPageLoading && _catalogPage > 1;
         NextCatalogPageButton.IsEnabled = !_catalogPageLoading && _catalogPage < _catalogPageCount;
         RefreshCatalogButton.IsEnabled = !_catalogPageLoading;
+    }
+
+    private void ModListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_selectedMod != null)
+            InstallSelected_Click(sender, e);
     }
 
     private void ModListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

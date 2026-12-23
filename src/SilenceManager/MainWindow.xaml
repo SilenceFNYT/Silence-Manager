@@ -271,6 +271,7 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
                                     <Grid Grid.Row="0">
                                         <Grid.ColumnDefinitions>
@@ -320,8 +321,8 @@
                                         </WrapPanel>
                                     </Grid>
                                     <TextBlock x:Name="InstallStatusText" Grid.Row="2" Text="Select a mod to get started."
-                                               Visibility="Collapsed" Foreground="{StaticResource MutedBrush}"
-                                               FontSize="9" TextWrapping="Wrap" />
+                                               Foreground="{StaticResource MutedBrush}" FontSize="9"
+                                               TextWrapping="Wrap" Margin="2,7,2,0" />
                                 </Grid>
                             </Border>
 
