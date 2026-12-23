@@ -668,7 +668,7 @@ public partial class MainWindow : Window
         bool valid = GameLocator.IsGameFolder(_settings.GamePath);
         GameStatusText.Text = valid ? "Gorilla Tag folder ready" : "Game folder not selected";
         GameStatusDot.Fill = valid ? new SolidColorBrush(Color.FromRgb(91, 204, 141)) : new SolidColorBrush(Color.FromRgb(216, 156, 78));
-        HeaderStatusText.Text = valid ? _settings.GamePath : "Gorilla Tag mod manager";
+        HeaderStatusText.Text = valid ? "PCVR mod manager · Ready" : "Set your game folder in Settings";
     }
 
     private bool IsManagedInstalled(ModEntry mod) =>
@@ -708,8 +708,6 @@ public partial class MainWindow : Window
 
         InstallSelectedButton.Content = needsLocalImport ? "Import local ZIP" : managedInstalled ? "Update selected" : detectedInstalled ? "Installed" : "Install selected";
         InstallSelectedButton.IsEnabled = canInstall;
-        FooterInstallButton.Content = needsLocalImport ? "Import local ZIP" : managedInstalled ? "Update Selected" : detectedInstalled ? "Installed" : "Install / Update Selected";
-        FooterInstallButton.IsEnabled = canInstall;
     }
 
     private static bool IsSafeHttpsUrl(string? value) =>
@@ -740,7 +738,6 @@ public partial class MainWindow : Window
         if (busy)
         {
             InstallSelectedButton.IsEnabled = false;
-            FooterInstallButton.IsEnabled = false;
         }
         RefreshCatalogButton.IsEnabled = !busy;
         ImportModsButton.IsEnabled = !busy;
