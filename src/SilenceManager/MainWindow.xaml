@@ -418,7 +418,7 @@
                                     <Border Grid.Row="3" Background="#172538" BorderBrush="{StaticResource BorderBrush}"
                                             BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,16,0,14">
                                         <StackPanel>
-                                            <TextBlock Text="FILES & INSTALL INFO" Foreground="{StaticResource MutedBrush}"
+                                            <TextBlock Text="FILES &amp; INSTALL INFO" Foreground="{StaticResource MutedBrush}"
                                                        FontSize="9" FontWeight="Bold" />
                                             <TextBlock x:Name="InstalledFilesText"
                                                        Text="Managed files are stored in BepInEx/plugins."
