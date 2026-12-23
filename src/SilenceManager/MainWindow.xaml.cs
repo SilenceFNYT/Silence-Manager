@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Input;
 using Microsoft.Win32;
 using SilenceManager.Models;
 using SilenceManager.Services;
@@ -20,7 +19,6 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<ModEntry> _allMods = [];
     private readonly ObservableCollection<ModEntry> _visibleMods = [];
     private readonly ObservableCollection<InstalledMod> _installedMods = [];
-    private readonly ObservableCollection<string> _configFiles = [];
     private readonly Dictionary<int, List<ModEntry>> _catalogPageCache = [];
     private readonly HashSet<string> _installedDiskNames = new(StringComparer.OrdinalIgnoreCase);
     private List<ModEntry> _bundledCatalog = [];
@@ -44,13 +42,12 @@ public partial class MainWindow : Window
         _localModCatalog = new LocalModCatalogService(_store.Root);
         ModListBox.ItemsSource = _visibleMods;
         InstalledListBox.ItemsSource = _installedMods;
-        ConfigsListBox.ItemsSource = _configFiles;
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _loading = true;
-        GamePathTextBox.Text = _settings.GamePath ?? "(Example):\\Folder\\Folder\\Folder";
+        GamePathTextBox.Text = _settings.GamePath ?? "";
         if (!GameLocator.IsGameFolder(_settings.GamePath))
         {
             string? detected = GameLocator.Detect();
@@ -76,7 +73,6 @@ public partial class MainWindow : Window
             UpdateCatalogPager();
             CatalogCountText.Text = $"{_catalogTotalAvailable + _localMods.Count} catalog entries";
             await RefreshInstalledAsync();
-            RefreshConfigs();
             UpdateGameStatus();
         }
         catch (Exception ex)
@@ -97,25 +93,17 @@ public partial class MainWindow : Window
 
         ModsPage.Visibility = page == "Mods" ? Visibility.Visible : Visibility.Collapsed;
         InstalledPage.Visibility = page == "Installed" ? Visibility.Visible : Visibility.Collapsed;
-        ConfigsPage.Visibility = page == "Configs" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
-        HeaderActionButtons.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
-        HeaderTitleText.Foreground = page == "Settings" ? Brushes.White : Brushes.Black;
-        ConfigNavButton.Visibility = page == "Mods" ? Visibility.Visible : Visibility.Collapsed;
-
-        foreach (Button nav in FindVisualChildren<Button>(this).Where(x => x.Tag is string tag && new[] { "Mods", "Installed", "Configs", "Settings" }.Contains(tag)))
+        foreach (Button nav in FindVisualChildren<Button>(this).Where(x => x.Tag is string tag && new[] { "Mods", "Installed", "Settings" }.Contains(tag)))
         {
             bool active = string.Equals(nav.Tag as string, page, StringComparison.Ordinal);
-            nav.Background = active ? new SolidColorBrush(Color.FromRgb(0, 74, 173)) : Brushes.Transparent;
-            nav.BorderBrush = Brushes.Transparent;
-            nav.Foreground = Brushes.Black;
+            nav.Background = active ? new SolidColorBrush(Color.FromRgb(27, 47, 67)) : Brushes.Transparent;
+            nav.BorderBrush = active ? new SolidColorBrush(Color.FromRgb(50, 140, 183)) : Brushes.Transparent;
         }
 
         if (page == "Installed")
             _ = RefreshInstalledAsync();
-        else if (page == "Configs")
-            RefreshConfigs();
     }
 
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject
@@ -237,16 +225,10 @@ public partial class MainWindow : Window
 
     private void UpdateCatalogPager()
     {
-        CatalogPageText.Text = $"Page {_catalogPage}";
+        CatalogPageText.Text = $"Page {_catalogPage} of {_catalogPageCount}";
         PreviousCatalogPageButton.IsEnabled = !_catalogPageLoading && _catalogPage > 1;
         NextCatalogPageButton.IsEnabled = !_catalogPageLoading && _catalogPage < _catalogPageCount;
         RefreshCatalogButton.IsEnabled = !_catalogPageLoading;
-    }
-
-    private void ModListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (_selectedMod != null)
-            InstallSelected_Click(sender, e);
     }
 
     private void ModListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -263,7 +245,7 @@ public partial class MainWindow : Window
         SelectedModMeta.Text = $"by {_selectedMod.Author}  ·  v{_selectedMod.Version}  ·  {_selectedMod.Category}";
         SelectedDescription.Text = _selectedMod.Description;
         SelectedDependencies.Text = _selectedMod.IsLocalMod
-            ? $"Local package · {_selectedMod.LocalDllNames.Count} DLL(s) install together in BepInEx/plugins/{_selectedMod.InstallFolderName}."
+            ? $"Local package · {_selectedMod.LocalDllNames.Count} DLL(s) install directly into BepInEx/plugins."
             : _selectedMod.Dependencies.Count == 0
                 ? "BepInEx 5 · No additional dependencies are listed in the supplied catalog."
                 : "BepInEx 5 · " + string.Join(" · ", _selectedMod.Dependencies);
@@ -289,7 +271,7 @@ public partial class MainWindow : Window
         else if (_selectedMod.IsLocalMod && !_selectedMod.HasLocalPackage)
             InstallStatusText.Text = "This mod is included in the catalog. Click Import local ZIP and select SilenceMods.zip to enable its DLL installer.";
         else if (_selectedMod.IsLocalMod)
-            InstallStatusText.Text = $"{_selectedMod.LocalDllNames.Count} DLL(s) will be installed together inside BepInEx/plugins/{_selectedMod.InstallFolderName}.";
+            InstallStatusText.Text = $"{_selectedMod.LocalDllNames.Count} DLL(s) will be installed directly into BepInEx/plugins.";
         else if (!_selectedMod.CanInstall)
             InstallStatusText.Text = _selectedMod.UsesInjector
                 ? "This entry uses an injector flow that this version of Silence Manager does not install."
@@ -368,7 +350,7 @@ public partial class MainWindow : Window
             string summary = string.Join(Environment.NewLine, _localMods.Select(mod => $"• {mod.Name} — {mod.Author} — {mod.LocalDllNames.Count} DLL(s)"));
             MessageBox.Show(
                 this,
-                $"Imported {_localMods.Count} mods containing {dllCount} DLL files. Each mod's DLLs will be installed together into its own BepInEx/plugins folder.\n\n{summary}\n\nThe ZIP was copied into Silence Manager's local app data, so it will stay available next time.",
+                $"Imported {_localMods.Count} mods containing {dllCount} DLL files. Each mod's DLLs will be installed directly into BepInEx/plugins.\n\n{summary}\n\nThe ZIP was copied into Silence Manager's local app data, so it will stay available next time.",
                 "Local mods imported",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -504,19 +486,21 @@ public partial class MainWindow : Window
     {
         if (_selectedInstalled == null)
         {
-            InstalledSelectedName.Text = "Mod Name";
-            InstalledSelectedMeta.Text = "";
-            InstalledFilesText.Text = "";
-            ToggleInstalledButton.Content = "Enabled Or Disabled";
+            InstalledSelectedName.Text = "Choose an installed mod";
+            InstalledSelectedMeta.Text = "Enable, disable, or remove a mod.";
+            InstalledFilesText.Text = "Managed files are stored in BepInEx/plugins.";
             ToggleInstalledButton.IsEnabled = false;
             UninstallButton.IsEnabled = false;
             return;
         }
 
         InstalledSelectedName.Text = _selectedInstalled.Name;
-        InstalledSelectedMeta.Text = "";
-        InstalledFilesText.Text = "";
-        ToggleInstalledButton.Content = _selectedInstalled.Enabled ? "Enabled" : "Disabled";
+        InstalledSelectedMeta.Text = $"Version {_selectedInstalled.Version}  ·  {(_selectedInstalled.Enabled ? "Enabled" : "Disabled")}";
+        string fileLocation = _selectedInstalled.FilesInPluginsRoot
+            ? "Files: " + string.Join(", ", _selectedInstalled.Files)
+            : $"Folder: BepInEx/plugins/{_selectedInstalled.FolderName}";
+        InstalledFilesText.Text = $"{fileLocation}\nFiles tracked: {_selectedInstalled.Files.Count}\nInstalled: {_selectedInstalled.InstalledAt.ToLocalTime():g}";
+        ToggleInstalledButton.Content = _selectedInstalled.Enabled ? "Disable selected" : "Enable selected";
         ToggleInstalledButton.IsEnabled = true;
         UninstallButton.IsEnabled = true;
     }
@@ -560,41 +544,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RefreshConfigs()
-    {
-        _configFiles.Clear();
-        if (!GameLocator.IsGameFolder(_settings.GamePath))
-            return;
-        string root = Path.Combine(_settings.GamePath!, "BepInEx", "config");
-        if (!Directory.Exists(root))
-            return;
-        try
-        {
-            foreach (string file in Directory.EnumerateFiles(root, "*.cfg", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-                _configFiles.Add(file);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            SetProgress("Some configuration files could not be listed.");
-        }
-    }
-
-    private void ConfigsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ConfigsListBox.SelectedItem is not string path || !File.Exists(path))
-            return;
-        try
-        {
-            var start = new ProcessStartInfo("notepad.exe") { UseShellExecute = true };
-            start.ArgumentList.Add(path);
-            Process.Start(start);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            MessageBox.Show(this, ex.Message, "Could not open config", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
     private void AutoDetect_Click(object sender, RoutedEventArgs e)
     {
         string? detected = GameLocator.Detect();
@@ -634,7 +583,6 @@ public partial class MainWindow : Window
         SaveSettings();
         UpdateGameStatus();
         _ = RefreshInstalledAsync();
-        RefreshConfigs();
         SetProgress("Gorilla Tag folder saved.");
     }
 
@@ -655,7 +603,6 @@ public partial class MainWindow : Window
                 SetProgress(message);
             }));
             UpdateGameStatus();
-            RefreshConfigs();
             MessageBox.Show(this, $"BepInEx {version} has been extracted into your Gorilla Tag folder.\n\nLaunch Gorilla Tag once, then close it, so BepInEx can create its first-run files.", "BepInEx setup complete", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
