@@ -16,10 +16,14 @@ public partial class MainWindow : Window
     private readonly MonkeForgeClient _forge;
     private readonly ModInstaller _installer;
     private readonly LocalModCatalogService _localModCatalog;
+    private readonly KitStore _kitStore;
     private readonly BepInExInstaller _bepInEx = new();
     private readonly ObservableCollection<ModEntry> _allMods = [];
     private readonly ObservableCollection<ModEntry> _visibleMods = [];
     private readonly ObservableCollection<InstalledMod> _installedMods = [];
+    private readonly ObservableCollection<KitDefinition> _kits = [];
+    private readonly ObservableCollection<KitModRow> _kitDetails = [];
+    private readonly ObservableCollection<KitModRow> _kitEditorMods = [];
     private readonly Dictionary<int, List<ModEntry>> _catalogPageCache = [];
     private readonly HashSet<string> _installedDiskNames = new(StringComparer.OrdinalIgnoreCase);
     private List<ModEntry> _bundledCatalog = [];
@@ -28,6 +32,8 @@ public partial class MainWindow : Window
     private AppSettings _settings;
     private ModEntry? _selectedMod;
     private InstalledMod? _selectedInstalled;
+    private KitDefinition? _selectedKit;
+    private string? _editingKitId;
     private int _catalogPage = 1;
     private int _catalogPageCount = 3;
     private int _catalogTotalAvailable = 30;
@@ -41,8 +47,12 @@ public partial class MainWindow : Window
         _forge = new MonkeForgeClient();
         _installer = new ModInstaller(_forge, _store, SetProgress);
         _localModCatalog = new LocalModCatalogService(_store.Root);
+        _kitStore = new KitStore(_store.Root);
         ModListBox.ItemsSource = _visibleMods;
         InstalledListBox.ItemsSource = _installedMods;
+        KitListBox.ItemsSource = _kits;
+        KitDetailsListBox.ItemsSource = _kitDetails;
+        KitEditorModsListBox.ItemsSource = _kitEditorMods;
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
@@ -74,6 +84,7 @@ public partial class MainWindow : Window
             UpdateCatalogPager();
             CatalogCountText.Text = $"{_catalogTotalAvailable + _localMods.Count} catalog entries";
             await RefreshInstalledAsync();
+            LoadKits();
             UpdateGameStatus();
         }
         catch (Exception ex)
@@ -94,9 +105,10 @@ public partial class MainWindow : Window
 
         ModsPage.Visibility = page == "Mods" ? Visibility.Visible : Visibility.Collapsed;
         InstalledPage.Visibility = page == "Installed" ? Visibility.Visible : Visibility.Collapsed;
+        KitsPage.Visibility = page == "Kits" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
-        foreach (Button nav in FindVisualChildren<Button>(this).Where(x => x.Tag is string tag && new[] { "Mods", "Installed", "Settings" }.Contains(tag)))
+        foreach (Button nav in FindVisualChildren<Button>(this).Where(x => x.Tag is string tag && new[] { "Mods", "Kits", "Installed", "Settings" }.Contains(tag)))
         {
             bool active = string.Equals(nav.Tag as string, page, StringComparison.Ordinal);
             nav.Background = active ? new SolidColorBrush(Color.FromRgb(27, 47, 67)) : Brushes.Transparent;
@@ -105,6 +117,339 @@ public partial class MainWindow : Window
 
         if (page == "Installed")
             _ = RefreshInstalledAsync();
+        else if (page == "Kits")
+            RefreshKitSelection();
+    }
+
+
+    private void LoadKits()
+    {
+        _kits.Clear();
+        _kits.Add(new KitDefinition
+        {
+            Id = "builtin-quality-of-life",
+            Name = "Quality Of Life",
+            Description = "Small comfort and utility additions for everyday play.",
+            IsBuiltIn = true,
+            ModNames = ["Gorilla Notifications", "BingusNametags++", "Utilla", "Whats The Time", "Hatred For Stick Drift", "Old Mods"]
+        });
+        _kits.Add(new KitDefinition
+        {
+            Id = "builtin-performance",
+            Name = "Performance",
+            Description = "A focused collection of performance and stability helpers.",
+            IsBuiltIn = true,
+            ModNames = ["Gorilla Notifications", "Gorilla Optimizer", "Hatred For Stick Drift"]
+        });
+        _kits.Add(new KitDefinition
+        {
+            Id = "builtin-silence-choice",
+            Name = "Silence's Choice",
+            Description = "A hand-picked mix of useful utilities and quality-of-life mods.",
+            IsBuiltIn = true,
+            ModNames = ["BingusNametags++", "Gorilla Optimizer", "OldModes", "Utilla", "Whats The Time?", "Gorilla Notifications"]
+        });
+
+        foreach (KitDefinition kit in _kitStore.LoadCustomKits().OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            kit.IsBuiltIn = false;
+            if (!_kits.Any(x => string.Equals(x.Id, kit.Id, StringComparison.OrdinalIgnoreCase)))
+                _kits.Add(kit);
+        }
+
+        if (_kits.Count > 0)
+            KitListBox.SelectedIndex = 0;
+        else
+            RefreshKitSelection();
+    }
+
+    private IEnumerable<ModEntry> GetKnownMods()
+    {
+        return _allMods
+            .Concat(_bundledCatalog)
+            .Concat(_bundledLocalMods)
+            .Concat(_localMods)
+            .Concat(_catalogPageCache.Values.SelectMany(x => x))
+            .Where(x => !string.IsNullOrWhiteSpace(x.Name))
+            .GroupBy(x => NormalizeInstalledName(string.IsNullOrWhiteSpace(x.Guid) ? x.Name : x.Guid),
+                StringComparer.OrdinalIgnoreCase)
+            .Select(x => x.First())
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizeKitName(string? value) =>
+        string.Concat((value ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));
+
+    private ModEntry? FindKitMod(string requestedName)
+    {
+        string normalized = NormalizeKitName(requestedName);
+        string[] aliases = normalized is "oldmods" or "oldmodes" ? ["oldmods", "oldmodes"] : [normalized];
+        return GetKnownMods().FirstOrDefault(mod =>
+            aliases.Contains(NormalizeKitName(mod.Name), StringComparer.OrdinalIgnoreCase));
+    }
+
+    private string GetKitModStatus(ModEntry? mod)
+    {
+        if (mod == null) return "Not in catalog";
+        if (IsInstalled(mod)) return "Installed";
+        if (mod.IsLocalMod && !mod.HasLocalPackage) return "Import ZIP first";
+        if (!mod.CanInstall) return "Manual install";
+        return "Ready";
+    }
+
+    private void KitListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        _selectedKit = KitListBox.SelectedItem as KitDefinition;
+        RefreshKitSelection();
+    }
+
+    private void RefreshKitSelection()
+    {
+        _selectedKit = KitListBox.SelectedItem as KitDefinition;
+        if (KitEditorPanel != null && KitEditorPanel.Visibility == Visibility.Visible)
+            return;
+
+        if (_selectedKit == null)
+        {
+            KitSelectedName.Text = "Choose a kit";
+            KitSelectedDescription.Text = "Select a kit to see which mods it includes.";
+            KitSelectedType.Text = "";
+            KitModCountText.Text = "0 mods";
+            KitInfoStatusText.Text = "Choose a kit to get started.";
+            _kitDetails.Clear();
+            InstallKitButton.IsEnabled = false;
+            EditKitButton.IsEnabled = false;
+            DeleteKitButton.IsEnabled = false;
+            return;
+        }
+
+        KitSelectedName.Text = _selectedKit.Name;
+        KitSelectedDescription.Text = _selectedKit.Description;
+        KitSelectedType.Text = _selectedKit.TypeLabel;
+        KitModCountText.Text = $"{_selectedKit.ModNames.Count} mods";
+        _kitDetails.Clear();
+
+        int found = 0, ready = 0, installed = 0;
+        foreach (string name in _selectedKit.ModNames)
+        {
+            ModEntry? mod = FindKitMod(name);
+            string status = GetKitModStatus(mod);
+            if (mod != null) found++;
+            if (status == "Ready") ready++;
+            if (status == "Installed") installed++;
+            _kitDetails.Add(new KitModRow
+            {
+                Name = name,
+                DetailText = mod == null ? "Not found in the loaded catalog" : $"{mod.Author} · {mod.Version}",
+                StatusLabel = status
+            });
+        }
+
+        KitInfoStatusText.Text = $"{found} of {_selectedKit.ModNames.Count} mods found · {installed} already installed · {ready} ready to install.";
+        EditKitButton.IsEnabled = !_selectedKit.IsBuiltIn;
+        DeleteKitButton.IsEnabled = !_selectedKit.IsBuiltIn;
+        InstallKitButton.IsEnabled = GameLocator.IsGameFolder(_settings.GamePath)
+            && _selectedKit.ModNames.Any(name =>
+            {
+                ModEntry? mod = FindKitMod(name);
+                return mod != null && mod.CanInstall && !IsInstalled(mod);
+            });
+    }
+
+    private void CreateCustomKit_Click(object sender, RoutedEventArgs e) => OpenKitEditor(null);
+
+    private void EditCustomKit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedKit is { IsBuiltIn: false })
+            OpenKitEditor(_selectedKit);
+    }
+
+    private void OpenKitEditor(KitDefinition? existing)
+    {
+        _editingKitId = existing?.Id;
+        KitEditorTitle.Text = existing == null ? "Create a custom kit" : $"Edit {existing.Name}";
+        KitEditorNameBox.Text = existing?.Name ?? "";
+        var chosen = (existing?.ModNames ?? []).Select(NormalizeKitName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _kitEditorMods.Clear();
+
+        foreach (ModEntry mod in GetKnownMods())
+        {
+            _kitEditorMods.Add(new KitModRow
+            {
+                Name = mod.Name,
+                DetailText = $"{mod.Author} · {mod.Version}",
+                IsSelected = chosen.Contains(NormalizeKitName(mod.Name))
+            });
+        }
+        KitInfoPanel.Visibility = Visibility.Collapsed;
+        KitEditorPanel.Visibility = Visibility.Visible;
+        KitEditorNameBox.Focus();
+    }
+
+    private void CancelKitEdit_Click(object sender, RoutedEventArgs e)
+    {
+        _editingKitId = null;
+        KitEditorPanel.Visibility = Visibility.Collapsed;
+        KitInfoPanel.Visibility = Visibility.Visible;
+        RefreshKitSelection();
+    }
+
+    private void SaveCustomKit_Click(object sender, RoutedEventArgs e)
+    {
+        string name = KitEditorNameBox.Text.Trim();
+        List<string> modNames = _kitEditorMods.Where(x => x.IsSelected)
+            .Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            MessageBox.Show(this, "Enter a name for your kit.", "Kit name required", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (modNames.Count == 0)
+        {
+            MessageBox.Show(this, "Choose at least one mod for your kit.", "No mods selected", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        List<KitDefinition> custom = _kitStore.LoadCustomKits();
+        if (custom.Any(x => !string.Equals(x.Id, _editingKitId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            MessageBox.Show(this, "A custom kit with that name already exists.", "Duplicate kit name", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (_kits.Any(x => x.IsBuiltIn && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            MessageBox.Show(this, "That name is already used by a built-in kit.", "Reserved kit name", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        KitDefinition? kit = custom.FirstOrDefault(x => string.Equals(x.Id, _editingKitId, StringComparison.OrdinalIgnoreCase));
+        if (kit == null)
+        {
+            kit = new KitDefinition { Id = Guid.NewGuid().ToString("N") };
+            custom.Add(kit);
+        }
+        kit.Name = name;
+        kit.Description = "Custom collection created on this PC.";
+        kit.IsBuiltIn = false;
+        kit.ModNames = modNames;
+
+        try
+        {
+            _kitStore.SaveCustomKits(custom);
+            string savedId = kit.Id;
+            KitEditorPanel.Visibility = Visibility.Collapsed;
+            KitInfoPanel.Visibility = Visibility.Visible;
+            _editingKitId = null;
+            LoadKits();
+            KitListBox.SelectedItem = _kits.FirstOrDefault(x => x.Id == savedId);
+            RefreshKitSelection();
+            SetProgress($"Saved custom kit {name} locally.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, "Could not save custom kit", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void DeleteCustomKit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedKit is not { IsBuiltIn: false } kit)
+            return;
+        if (MessageBox.Show(this, $"Delete the custom kit '{kit.Name}' from this PC?", "Delete custom kit",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            List<KitDefinition> custom = _kitStore.LoadCustomKits();
+            custom.RemoveAll(x => string.Equals(x.Id, kit.Id, StringComparison.OrdinalIgnoreCase));
+            _kitStore.SaveCustomKits(custom);
+            _selectedKit = null;
+            LoadKits();
+            SetProgress($"Deleted custom kit {kit.Name}.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, "Could not delete custom kit", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void InstallKit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedKit == null) return;
+        if (!GameLocator.IsGameFolder(_settings.GamePath))
+        {
+            MessageBox.Show(this, "Choose your Gorilla Tag folder in Settings first.", "Game folder required",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        string kitName = _selectedKit.Name;
+        var installed = new List<string>();
+        var alreadyInstalled = new List<string>();
+        var unavailable = new List<string>();
+        var failed = new List<string>();
+        SetBusy(true);
+
+        try
+        {
+            foreach (string requested in _selectedKit.ModNames
+                         .GroupBy(NormalizeKitName, StringComparer.OrdinalIgnoreCase)
+                         .Select(group => group.First()))
+            {
+                ModEntry? mod = FindKitMod(requested);
+                if (mod == null)
+                {
+                    unavailable.Add($"{requested}: not in loaded catalog");
+                    continue;
+                }
+                if (IsInstalled(mod))
+                {
+                    alreadyInstalled.Add(mod.Name);
+                    continue;
+                }
+                if (!mod.CanInstall)
+                {
+                    unavailable.Add($"{mod.Name}: {GetKitModStatus(mod)}");
+                    continue;
+                }
+
+                try
+                {
+                    await _installer.InstallAsync(mod, _settings.GamePath!);
+                    installed.Add(mod.Name);
+                    await RefreshInstalledAsync();
+                }
+                catch (Exception ex)
+                {
+                    failed.Add($"{mod.Name}: {ex.Message}");
+                    if (ex.Message.Contains("Close Gorilla Tag", StringComparison.OrdinalIgnoreCase))
+                        break;
+                }
+            }
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+
+        RefreshKitSelection();
+        var summary = new List<string>
+        {
+            $"Installed: {installed.Count}",
+            $"Already installed: {alreadyInstalled.Count}",
+            $"Unavailable: {unavailable.Count}",
+            $"Failed: {failed.Count}"
+        };
+        if (installed.Count > 0) summary.Add("\nInstalled\n• " + string.Join("\n• ", installed));
+        if (unavailable.Count > 0) summary.Add("\nUnavailable\n• " + string.Join("\n• ", unavailable));
+        if (failed.Count > 0) summary.Add("\nFailed\n• " + string.Join("\n• ", failed));
+        MessageBox.Show(this, string.Join("\n", summary), $"Kit install: {kitName}",
+            MessageBoxButton.OK, installed.Count > 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        SetProgress($"Kit {kitName}: installed {installed.Count}, unavailable {unavailable.Count}, failed {failed.Count}.");
     }
 
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject
@@ -438,6 +783,7 @@ public partial class MainWindow : Window
             _selectedInstalled = _installedMods.FirstOrDefault(x => x.Guid == _selectedInstalled.Guid);
             ShowInstalledSelection();
         }
+        RefreshKitSelection();
         await Task.CompletedTask;
     }
 
@@ -749,5 +1095,8 @@ public partial class MainWindow : Window
         RefreshCatalogButton.IsEnabled = !busy;
         ImportModsButton.IsEnabled = !busy;
         InstallBepInExButton.IsEnabled = !busy;
+        InstallKitButton.IsEnabled = !busy && _selectedKit != null
+            && GameLocator.IsGameFolder(_settings.GamePath)
+            && _selectedKit.ModNames.Any(name => FindKitMod(name) is ModEntry mod && mod.CanInstall && !IsInstalled(mod));
     }
 }

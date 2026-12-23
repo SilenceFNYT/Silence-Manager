@@ -67,6 +67,12 @@
                                 <TextBlock Text="Mods" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button Tag="Kits" Click="Navigation_Click" Style="{StaticResource SidebarButton}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="▣" FontSize="16" Width="27" />
+                                <TextBlock Text="Kits" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Installed" Click="Navigation_Click" Style="{StaticResource SidebarButton}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="✓" FontSize="16" Width="27" />
@@ -337,6 +343,121 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+                </Grid>
+
+                <!-- KITS -->
+                <Grid x:Name="KitsPage" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="0.88*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="1.12*" /></Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="#101A28" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="13">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="1,0,1,12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Kits" FontSize="23" FontWeight="Bold" />
+                                        <TextBlock Text="Install a collection of mods together." Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="+ Create Kit" Click="CreateCustomKit_Click" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" />
+                                </Grid>
+                                <ListBox x:Name="KitListBox" Grid.Row="1" SelectionChanged="KitListBox_SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#172538" BorderBrush="#2A3B52" BorderThickness="1" CornerRadius="10" Padding="12">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding TypeLabel}" FontSize="9" Foreground="{StaticResource MutedBrush}" FontWeight="Bold" Margin="0,4,0,0" />
+                                                        <TextBlock Text="{Binding Description}" FontSize="10" Foreground="#AEBBCD" TextWrapping="Wrap" MaxHeight="34" Margin="0,6,0,0" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Background="#20364F" CornerRadius="7" Padding="8,5" VerticalAlignment="Top">
+                                                        <TextBlock Text="{Binding ModCount, StringFormat={}{0} mods}" FontSize="10" Foreground="#BCEBFF" FontWeight="SemiBold" />
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+                        <Grid Grid.Column="2">
+                            <Border x:Name="KitInfoPanel" Background="#101A28" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="17">
+                                <Grid>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <StackPanel Grid.Row="0">
+                                        <TextBlock Text="KITS INFO" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" />
+                                        <TextBlock x:Name="KitSelectedName" Text="Choose a kit" FontSize="23" FontWeight="Bold" Margin="0,7,0,3" />
+                                        <TextBlock x:Name="KitSelectedDescription" Text="Select a kit to see which mods it includes." Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="KitSelectedType" Text="" Foreground="#8DCDF0" FontSize="9" FontWeight="Bold" Margin="0,7,0,0" />
+                                    </StackPanel>
+                                    <Grid Grid.Row="1" Margin="0,16,0,8">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="MODS INCLUDED" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="KitModCountText" Grid.Column="1" Text="0 mods" Foreground="{StaticResource MutedBrush}" FontSize="10" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <ListBox x:Name="KitDetailsListBox" Grid.Row="2" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#172538" BorderBrush="#2A3B52" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding DetailText}" FontSize="9" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" FontSize="9" Foreground="#A9C7DC" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <Grid Grid.Row="3" Margin="0,12,0,0">
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                        <TextBlock x:Name="KitInfoStatusText" Grid.Row="0" Text="Choose a kit to get started." Foreground="{StaticResource MutedBrush}" FontSize="10" TextWrapping="Wrap" Margin="1,0,1,7" />
+                                        <WrapPanel Grid.Row="1" HorizontalAlignment="Right">
+                                            <Button x:Name="EditKitButton" Content="Edit" Click="EditCustomKit_Click" IsEnabled="False" />
+                                            <Button x:Name="DeleteKitButton" Content="Delete" Click="DeleteCustomKit_Click" IsEnabled="False" />
+                                            <Button Content="Import Local ZIP" Click="ImportLocalMods_Click" />
+                                            <Button x:Name="InstallKitButton" Content="Install Kit" Style="{StaticResource PrimaryButton}" Click="InstallKit_Click" IsEnabled="False" />
+                                        </WrapPanel>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <Border x:Name="KitEditorPanel" Visibility="Collapsed" Background="#101A28" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="17">
+                                <Grid>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="CUSTOM KIT" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="Bold" />
+                                        <TextBlock x:Name="KitEditorTitle" Text="Create a custom kit" FontSize="22" FontWeight="Bold" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Margin="0,14,0,12">
+                                        <TextBlock Text="KIT NAME" Foreground="{StaticResource MutedBrush}" FontSize="9" FontWeight="Bold" Margin="1,0,0,5" />
+                                        <TextBox x:Name="KitEditorNameBox" ToolTip="Enter a name for your kit" />
+                                        <TextBlock Text="Choose the mods that should be included." Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="1,8,0,0" />
+                                    </StackPanel>
+                                    <ListBox x:Name="KitEditorModsListBox" Grid.Row="2" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#172538" BorderBrush="#2A3B52" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,5">
+                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalContentAlignment="Center">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding DetailText}" FontSize="9" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                    </CheckBox>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <WrapPanel Grid.Row="3" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                        <Button Content="Cancel" Click="CancelKitEdit_Click" />
+                                        <Button Content="Save Kit" Style="{StaticResource PrimaryButton}" Click="SaveCustomKit_Click" />
+                                    </WrapPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
                 </Grid>
 
                 <!-- INSTALLED -->
